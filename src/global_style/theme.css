@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+
+  /* Dark matte canvas & orange brand tokens */
+  --color-bg-canvas: #09090b;
+  --color-bg-surface: #111114;
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+  --color-accent: #ea580c;
+  --color-accent-hover: #f97316;
+  --color-accent-muted: #fb923c;
+  --color-accent-ink: #09090b;
+  --color-border-subtle: #27272a;
+
+  /* Light panel tokens (auth right panel) */
+  --color-light-bg: #ffffff;
+  --color-light-surface: #f4f4f5;
+  --color-light-text: #09090b;
+  --color-light-text-muted: #52525b;
+  --color-light-border: #d4d4d8;
+
+  /* Semantic feedback tokens */
+  --color-status-danger: #dc2626;
+  --color-status-danger-bg: #fef2f2;
+  --color-status-success: #16a34a;
+  --color-status-success-bg: #f0fdf4;
+
+  /* Typography tokens */
+  --font-family-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@theme {
+  --color-canvas: var(--color-bg-canvas);
+  --color-surface: var(--color-bg-surface);
+  --color-ink: var(--color-text-primary);
+  --color-ink-muted: var(--color-text-secondary);
+  --color-ink-subtle: var(--color-text-muted);
+  --color-brand: var(--color-accent);
+  --color-brand-hover: var(--color-accent-hover);
+  --color-brand-muted: var(--color-accent-muted);
+  --color-brand-ink: var(--color-accent-ink);
+  --color-hairline: var(--color-border-subtle);
+
+  --color-light-canvas: var(--color-light-bg);
+  --color-light-surface: var(--color-light-surface);
+  --color-light-ink: var(--color-light-text);
+  --color-light-ink-muted: var(--color-light-text-muted);
+  --color-light-hairline: var(--color-light-border);
+
+  --color-danger: var(--color-status-danger);
+  --color-danger-surface: var(--color-status-danger-bg);
+  --color-success: var(--color-status-success);
+  --color-success-surface: var(--color-status-success-bg);
+
+  --font-body: var(--font-family-sans);
+  --font-code: var(--font-family-mono);
+}

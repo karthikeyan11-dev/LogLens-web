@@ -1,0 +1,135 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+import { authApi } from '@/api/client';
+import { AUTH_VALIDATION_ERRORS, FORGOT_PASSWORD_COPY } from '@/constants/auth';
+import { APP_ROUTES } from '@/constants/routes';
+import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
+
+const mockNavigate = jest.fn();
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual<Record<string, unknown>>('react-router-dom'),
+  useNavigate: () => mockNavigate,
+}));
+
+const renderWithProviders = (ui: ReactElement): void => {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+describe('ForgotPasswordContainer', () => {
+  beforeEach(() => {
+    mockNavigate.mockReset();
+  });
+
+  it('completes the 4-step forgot password, OTP, reset, and done flow', async () => {
+    const forgotSpy = jest.spyOn(authApi, 'requestPasswordReset');
+    const verifySpy = jest.spyOn(authApi, 'verifyOtp');
+    const resetSpy = jest.spyOn(authApi, 'resetPassword');
+
+    renderWithProviders(<ForgotPasswordContainer />);
+
+    // Back from step 1 navigates to login
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backLabel }));
+    expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.login);
+
+    // Step 1: Email validation + error + success
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
+    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.invalidEmail);
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.emailPlaceholder), {
+      target: { value: 'dev@loglens.dev' },
+    });
+    forgotSpy.mockRejectedValueOnce(new Error('Rate limited'));
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Rate limited');
+    });
+
+    forgotSpy.mockResolvedValueOnce({ message: 'OTP sent' });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder)).toBeDefined();
+    });
+
+    // Step 2: Back to step 1 and forward again, resend + OTP validation + error + success
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backLabel }));
+    expect(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.emailPlaceholder)).toBeDefined();
+
+    forgotSpy.mockResolvedValueOnce({ message: 'OTP sent' });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder)).toBeDefined();
+    });
+
+    forgotSpy.mockResolvedValueOnce({ message: 'OTP resent' });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resendOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('OTP resent');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
+    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.invalidOtp);
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder), {
+      target: { value: '123456' },
+    });
+    verifySpy.mockRejectedValueOnce(new Error('Invalid OTP'));
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Invalid OTP');
+    });
+
+    verifySpy.mockResolvedValueOnce({ message: 'OTP verified' });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
+    await waitFor(() => {
+      expect(
+        screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.newPasswordPlaceholder),
+      ).toBeDefined();
+    });
+
+    // Step 3: Toggle password + validation + mismatch + error + success -> Step 4 Done
+    const pwdInput = screen.getByPlaceholderText<HTMLInputElement>(
+      FORGOT_PASSWORD_COPY.newPasswordPlaceholder,
+    );
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.showPasswordLabel }));
+    expect(pwdInput.type).toBe('text');
+
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
+    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMinLength);
+
+    fireEvent.change(pwdInput, {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.confirmPasswordPlaceholder), {
+      target: { value: 'Mismatch123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
+    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMismatch);
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.confirmPasswordPlaceholder), {
+      target: { value: 'NewPassword123!' },
+    });
+    resetSpy.mockRejectedValueOnce(new Error('Reset failed'));
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Reset failed');
+    });
+
+    resetSpy.mockResolvedValueOnce({ message: 'Updated' });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe(FORGOT_PASSWORD_COPY.doneMessage);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backToSignInLabel }));
+    expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.login);
+  });
+});

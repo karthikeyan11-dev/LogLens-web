@@ -1,0 +1,120 @@
+export const AUTH_LAYOUT_COPY = {
+  brandName: 'LogLens',
+  topBackAriaLabel: 'Go back',
+  heroGreeting: 'Hello',
+  heroTitle: 'LogLens!',
+  heroTagline: 'Structured engineering diagnostics, built for clarity and precision.',
+  copyright: '© 2026 LogLens. All rights reserved.',
+} as const;
+
+export const AUTH_TABS_COPY = {
+  signInTab: 'Sign In',
+  signUpTab: 'Sign Up',
+  footerAgreement: 'By continuing you agree to our',
+  termsLabel: 'Terms',
+  andLabel: 'and',
+  privacyLabel: 'Privacy Policy',
+} as const;
+
+export const SIGN_IN_COPY = {
+  documentTitle: 'Sign In — LogLens',
+  heading: 'Welcome back !',
+  subtitle: 'Sign in with your email and password to access your log investigations.',
+  emailLabel: 'Email Address',
+  emailPlaceholder: 'you@example.com',
+  passwordLabel: 'Password',
+  passwordPlaceholder: 'Enter your password',
+  submitLabel: 'Sign In',
+  submittingLabel: 'Signing in...',
+  forgotAction: 'Forgot your password?',
+  showPasswordLabel: 'Show password',
+  hidePasswordLabel: 'Hide password',
+} as const;
+
+export const SIGN_UP_COPY = {
+  documentTitle: 'Create Account — LogLens',
+  heading: 'Create your account',
+  subtitle: 'Get started with structured log investigation in seconds.',
+  step1Title: 'Step 1 — Your details',
+  step2Title: 'Step 2 — Set password',
+  backLabel: 'Back',
+  nameLabel: 'Full Name',
+  namePlaceholder: 'e.g. Alex Developer',
+  emailLabel: 'Email Address',
+  emailPlaceholder: 'you@example.com',
+  passwordLabel: 'Password',
+  passwordPlaceholder: 'Minimum 8 characters (max 72 bytes)',
+  confirmPasswordLabel: 'Confirm Password',
+  confirmPasswordPlaceholder: 'Re-enter your password',
+  nextLabel: 'Continue',
+  submitLabel: 'Create Account',
+  submittingLabel: 'Creating account...',
+  showPasswordLabel: 'Show password',
+  hidePasswordLabel: 'Hide password',
+} as const;
+
+export const FORGOT_PASSWORD_COPY = {
+  documentTitle: 'Reset Password — LogLens',
+  heading: 'Reset Password',
+  subtitle: 'Reset the password for your LogLens account.',
+  backLabel: 'Back',
+  step1Hint: "Enter your email and we'll send you a code to reset your password.",
+  emailLabel: 'Email Address',
+  emailPlaceholder: 'you@example.com',
+  sendOtpLabel: 'Send Reset Code',
+  sendingOtpLabel: 'Sending...',
+  step2HintPrefix: 'If an account exists for',
+  step2HintSuffix: ", we've sent a 6-digit code to it.",
+  otpLabel: 'Enter OTP',
+  otpPlaceholder: '6-digit OTP',
+  resendPrompt: "Didn't get anything? Double-check the email is correct, or",
+  resendOtpLabel: 'resend the code.',
+  verifyOtpLabel: 'Verify Code',
+  verifyingOtpLabel: 'Verifying...',
+  step3Hint: 'Code verified. Now choose a new password for your account.',
+  newPasswordLabel: 'New Password',
+  newPasswordPlaceholder: 'Enter new password',
+  confirmPasswordLabel: 'Confirm New Password',
+  confirmPasswordPlaceholder: 'Confirm new password',
+  resetSubmitLabel: 'Reset Password',
+  resettingLabel: 'Resetting...',
+  doneMessage: 'Your password has been reset. You can now sign in with your new password.',
+  backToSignInLabel: 'Back to Sign In',
+  showPasswordLabel: 'Show password',
+  hidePasswordLabel: 'Hide password',
+} as const;
+
+export const VERIFY_OTP_COPY = {
+  documentTitle: 'Verify OTP — LogLens',
+  heading: 'Verify OTP',
+  subtitle: 'Enter the 6-digit verification code sent to your email address.',
+  backLabel: 'Back',
+  emailLabel: 'Email Address',
+  emailPlaceholder: 'you@example.com',
+  otpLabel: 'Enter OTP',
+  otpPlaceholder: '6-digit OTP',
+  submitLabel: 'Verify Code',
+  submittingLabel: 'Verifying...',
+  resendPrompt: "Didn't get anything? Double-check the email is correct, or",
+  resendLabel: 'resend the code.',
+  verifiedMessage: 'Verification successful. Redirecting...',
+} as const;
+
+export const AUTH_VALIDATION_ERRORS = {
+  invalidEmail: 'Please enter a valid email address.',
+  emptyName: 'Full name is required.',
+  nameLength: 'Full name must be between 2 and 120 characters.',
+  passwordRequired: 'Password is required.',
+  passwordMinLength: 'Password must be at least 8 characters long.',
+  passwordMaxBytes: 'Password must not exceed 72 UTF-8 bytes.',
+  passwordMismatch: 'Passwords do not match.',
+  invalidOtp: 'Please enter a valid 6-digit verification code.',
+  genericRequestFailed: 'Unable to complete the request. Please try again.',
+} as const;
+
+export const DASHBOARD_PLACEHOLDER_COPY = {
+  documentTitle: 'Dashboard — LogLens',
+  heading: 'Signed In to LogLens',
+  roleLabel: 'Role',
+  signOutLabel: 'Sign Out',
+} as const;
