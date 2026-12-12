@@ -1,0 +1,7 @@
+dist/
+node_modules/
+coverage/
+src/api/sdk/
+pnpm-lock.yaml
+.husky/
+openapi.yaml
