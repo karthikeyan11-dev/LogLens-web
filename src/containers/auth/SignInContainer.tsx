@@ -1,0 +1,106 @@
+import {
+  type ChangeEvent,
+  type ReactElement,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
+import { SignInForm } from '@/components/auth/SignInForm';
+import { SIGN_IN_COPY } from '@/constants/auth';
+import { APP_ROUTES } from '@/constants/routes';
+import { useAuth } from '@/context/AuthContext';
+import { useLoginMutation } from '@/hooks/useAuthMutations';
+import { validateEmail, validateLoginPassword } from '@/utils/authValidation';
+
+export function SignInContainer(): ReactElement {
+  const navigate = useNavigate();
+  const { setSession } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = SIGN_IN_COPY.documentTitle;
+  }, []);
+
+  const loginMutation = useLoginMutation({
+    onSuccess: (data) => {
+      setSession(data.token, data.user);
+      void navigate(APP_ROUTES.dashboard);
+    },
+    onError: (message) => {
+      setErrorMessage(message);
+    },
+  });
+
+  const handleEmailChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+    setErrorMessage(null);
+  }, []);
+
+  const handlePasswordChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+    setErrorMessage(null);
+  }, []);
+
+  const handleTogglePassword = useCallback(() => {
+    setShowPassword((prev) => !prev);
+  }, []);
+
+  const handleSubmit = useCallback(
+    (event: SyntheticEvent<HTMLFormElement>) => {
+      event.preventDefault();
+
+      const emailError = validateEmail(email);
+      if (emailError) {
+        setErrorMessage(emailError);
+        return;
+      }
+
+      const passwordError = validateLoginPassword(password);
+      if (passwordError) {
+        setErrorMessage(passwordError);
+        return;
+      }
+
+      loginMutation.mutate({ email: email.trim(), password });
+    },
+    [email, password, loginMutation],
+  );
+
+  const handleSwitchToSignUp = useCallback(() => {
+    void navigate(APP_ROUTES.register, { replace: true });
+  }, [navigate]);
+
+  const handleForgotPassword = useCallback(() => {
+    void navigate(APP_ROUTES.forgotPassword);
+  }, [navigate]);
+
+  const handleTopBack = useCallback(() => {
+    void navigate(-1);
+  }, [navigate]);
+
+  return (
+    <AuthSplitLayout onTopBack={handleTopBack}>
+      <SignInForm
+        email={email}
+        password={password}
+        showPassword={showPassword}
+        errorMessage={errorMessage}
+        isSubmitting={loginMutation.isPending}
+        onEmailChange={handleEmailChange}
+        onPasswordChange={handlePasswordChange}
+        onTogglePassword={handleTogglePassword}
+        onSubmit={handleSubmit}
+        onSwitchToSignUp={handleSwitchToSignUp}
+        onForgotPassword={handleForgotPassword}
+      />
+    </AuthSplitLayout>
+  );
+}
