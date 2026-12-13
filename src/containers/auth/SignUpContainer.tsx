@@ -13,7 +13,7 @@ import { SignUpForm } from '@/components/auth/SignUpForm';
 import { SIGN_UP_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { TOAST_MESSAGES } from '@/constants/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useCheckEmailMutation, useRegisterMutation } from '@/hooks/useAuthMutations';
 import { useToast } from '@/hooks/useToast';
 import {

@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
-import { FORGOT_PASSWORD_COPY } from '@/constants/auth';
+import { AUTH_VALIDATION_ERRORS, FORGOT_PASSWORD_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { TOAST_MESSAGES } from '@/constants/toast';
 import {
@@ -33,6 +33,7 @@ export function ForgotPasswordContainer(): ReactElement {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -58,9 +59,10 @@ export function ForgotPasswordContainer(): ReactElement {
   });
 
   const verifyOtpMutation = useVerifyOtpMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       setErrorMessage(null);
       setInfoMessage(null);
+      setResetToken(data.resetToken);
       showSuccess(TOAST_MESSAGES.otpVerifiedSuccess);
       setStep(3);
     },
@@ -75,6 +77,7 @@ export function ForgotPasswordContainer(): ReactElement {
     onSuccess: () => {
       setErrorMessage(null);
       setInfoMessage(null);
+      setResetToken('');
       showSuccess(TOAST_MESSAGES.passwordResetSuccess);
       setStep(4);
     },
@@ -110,12 +113,14 @@ export function ForgotPasswordContainer(): ReactElement {
   }, []);
 
   const handleResendOtp = useCallback(() => {
+    setResetToken('');
     forgotMutation.mutate({ email: email.trim() });
   }, [email, forgotMutation]);
 
   const handleBack = useCallback(() => {
     setErrorMessage(null);
     setInfoMessage(null);
+    setResetToken('');
     if (step === 1 || step === 4) {
       void navigate(APP_ROUTES.login);
       return;
@@ -164,9 +169,13 @@ export function ForgotPasswordContainer(): ReactElement {
         return;
       }
 
+      if (resetToken.length === 0) {
+        setErrorMessage(AUTH_VALIDATION_ERRORS.missingResetToken);
+        return;
+      }
+
       resetMutation.mutate({
-        email: email.trim(),
-        otp: otp.trim(),
+        resetToken,
         newPassword,
       });
     },
@@ -174,6 +183,7 @@ export function ForgotPasswordContainer(): ReactElement {
       step,
       email,
       otp,
+      resetToken,
       newPassword,
       confirmPassword,
       forgotMutation,

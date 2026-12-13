@@ -90,7 +90,8 @@ describe('ForgotPasswordContainer', () => {
       expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Invalid OTP');
     });
 
-    verifySpy.mockResolvedValueOnce({ message: 'OTP verified' });
+    const resetToken = 'a'.repeat(64);
+    verifySpy.mockResolvedValueOnce({ message: 'OTP verified', resetToken });
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
     await waitFor(() => {
       expect(
@@ -135,6 +136,10 @@ describe('ForgotPasswordContainer', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('status')[0]?.textContent).toBe(FORGOT_PASSWORD_COPY.doneMessage);
     });
+    expect(resetSpy).toHaveBeenLastCalledWith(
+      { resetToken, newPassword: 'NewPassword123!' },
+      expect.anything(),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backToSignInLabel }));
     expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.login);

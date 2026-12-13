@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate OpenAPI SDK
+        run: pnpm generate:sdk
+
       - name: Run typecheck & lint
         run: pnpm lint
 

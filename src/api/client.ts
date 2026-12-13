@@ -1,22 +1,28 @@
 import axios, { type AxiosError } from 'axios';
 
+import {
+  AuthApi,
+  type AuthResponse,
+  type CheckEmailRequest,
+  Configuration,
+  type ErrorResponse,
+  type ForgotPasswordRequest,
+  type LoginRequest,
+  type MessageResponse,
+  type RegisterRequest,
+  type ResetPasswordRequest,
+  type UserProfile,
+  type VerifyOtpRequest,
+  type VerifyOtpResponse,
+} from '@/api/sdk';
 import { AUTH_VALIDATION_ERRORS } from '@/constants/auth';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { env } from '@/lib/env';
-import type {
-  AuthResponse,
-  CheckEmailPayload,
-  ForgotPasswordPayload,
-  LoginPayload,
-  MessageResponse,
-  RegisterPayload,
-  ResetPasswordPayload,
-  UserProfile,
-  VerifyOtpPayload,
-} from '@/types/auth';
+
+const apiBasePath = `${env.apiBaseUrl}/api`;
 
 export const apiClient = axios.create({
-  baseURL: `${env.apiBaseUrl}/api`,
+  baseURL: apiBasePath,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -30,13 +36,15 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-type ApiErrorBody = {
-  readonly message?: string;
-};
+const sdkConfig = new Configuration({
+  basePath: apiBasePath,
+});
+
+const sdkAuthApi = new AuthApi(sdkConfig, apiBasePath, apiClient);
 
 export const extractApiErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
-    const axiosErr = error as AxiosError<ApiErrorBody>;
+    const axiosErr = error as AxiosError<Partial<ErrorResponse>>;
     const serverMessage = axiosErr.response?.data.message;
     if (typeof serverMessage === 'string' && serverMessage.length > 0) {
       return serverMessage;
@@ -49,32 +57,32 @@ export const extractApiErrorMessage = (error: unknown): string => {
 };
 
 export const authApi = {
-  login: async (payload: LoginPayload): Promise<AuthResponse> => {
-    const { data } = await apiClient.post<AuthResponse>('/auth/login', payload);
+  login: async (payload: LoginRequest): Promise<AuthResponse> => {
+    const { data } = await sdkAuthApi.loginUser(payload);
     return data;
   },
-  register: async (payload: RegisterPayload): Promise<AuthResponse> => {
-    const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
+  register: async (payload: RegisterRequest): Promise<AuthResponse> => {
+    const { data } = await sdkAuthApi.registerUser(payload);
     return data;
   },
-  checkEmail: async (payload: CheckEmailPayload): Promise<MessageResponse> => {
-    const { data } = await apiClient.post<MessageResponse>('/auth/check-email', payload);
+  checkEmail: async (payload: CheckEmailRequest): Promise<MessageResponse> => {
+    const { data } = await sdkAuthApi.checkEmail(payload);
     return data;
   },
   getMe: async (): Promise<UserProfile> => {
-    const { data } = await apiClient.get<UserProfile>('/auth/me');
+    const { data } = await sdkAuthApi.getMe();
     return data;
   },
-  requestPasswordReset: async (payload: ForgotPasswordPayload): Promise<MessageResponse> => {
-    const { data } = await apiClient.post<MessageResponse>('/auth/forgot-password', payload);
+  requestPasswordReset: async (payload: ForgotPasswordRequest): Promise<MessageResponse> => {
+    const { data } = await sdkAuthApi.forgotPassword(payload);
     return data;
   },
-  verifyOtp: async (payload: VerifyOtpPayload): Promise<MessageResponse> => {
-    const { data } = await apiClient.post<MessageResponse>('/auth/verify-otp', payload);
+  verifyOtp: async (payload: VerifyOtpRequest): Promise<VerifyOtpResponse> => {
+    const { data } = await sdkAuthApi.verifyOtp(payload);
     return data;
   },
-  resetPassword: async (payload: ResetPasswordPayload): Promise<MessageResponse> => {
-    const { data } = await apiClient.post<MessageResponse>('/auth/reset-password', payload);
+  resetPassword: async (payload: ResetPasswordRequest): Promise<MessageResponse> => {
+    const { data } = await sdkAuthApi.resetPassword(payload);
     return data;
   },
 };

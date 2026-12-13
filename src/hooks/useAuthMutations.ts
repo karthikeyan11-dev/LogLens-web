@@ -3,14 +3,15 @@ import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { authApi, extractApiErrorMessage } from '@/api/client';
 import type {
   AuthResponse,
-  CheckEmailPayload,
-  ForgotPasswordPayload,
-  LoginPayload,
+  CheckEmailRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
   MessageResponse,
-  RegisterPayload,
-  ResetPasswordPayload,
-  VerifyOtpPayload,
-} from '@/types/auth';
+  RegisterRequest,
+  ResetPasswordRequest,
+  VerifyOtpRequest,
+  VerifyOtpResponse,
+} from '@/api/sdk';
 
 type MutationCallbacks<TData> = {
   readonly onSuccess?: (data: TData) => void;
@@ -19,7 +20,7 @@ type MutationCallbacks<TData> = {
 
 export const useLoginMutation = (
   callbacks?: MutationCallbacks<AuthResponse>,
-): UseMutationResult<AuthResponse, unknown, LoginPayload> =>
+): UseMutationResult<AuthResponse, unknown, LoginRequest> =>
   useMutation({
     mutationFn: authApi.login,
     onSuccess: (data) => {
@@ -32,7 +33,7 @@ export const useLoginMutation = (
 
 export const useRegisterMutation = (
   callbacks?: MutationCallbacks<AuthResponse>,
-): UseMutationResult<AuthResponse, unknown, RegisterPayload> =>
+): UseMutationResult<AuthResponse, unknown, RegisterRequest> =>
   useMutation({
     mutationFn: authApi.register,
     onSuccess: (data) => {
@@ -45,7 +46,7 @@ export const useRegisterMutation = (
 
 export const useForgotPasswordMutation = (
   callbacks?: MutationCallbacks<MessageResponse>,
-): UseMutationResult<MessageResponse, unknown, ForgotPasswordPayload> =>
+): UseMutationResult<MessageResponse, unknown, ForgotPasswordRequest> =>
   useMutation({
     mutationFn: authApi.requestPasswordReset,
     onSuccess: (data) => {
@@ -57,8 +58,8 @@ export const useForgotPasswordMutation = (
   });
 
 export const useVerifyOtpMutation = (
-  callbacks?: MutationCallbacks<MessageResponse>,
-): UseMutationResult<MessageResponse, unknown, VerifyOtpPayload> =>
+  callbacks?: MutationCallbacks<VerifyOtpResponse>,
+): UseMutationResult<VerifyOtpResponse, unknown, VerifyOtpRequest> =>
   useMutation({
     mutationFn: authApi.verifyOtp,
     onSuccess: (data) => {
@@ -71,7 +72,7 @@ export const useVerifyOtpMutation = (
 
 export const useCheckEmailMutation = (
   callbacks?: MutationCallbacks<MessageResponse>,
-): UseMutationResult<MessageResponse, unknown, CheckEmailPayload> =>
+): UseMutationResult<MessageResponse, unknown, CheckEmailRequest> =>
   useMutation({
     mutationFn: authApi.checkEmail,
     onSuccess: (data) => {
@@ -84,7 +85,7 @@ export const useCheckEmailMutation = (
 
 export const useResetPasswordMutation = (
   callbacks?: MutationCallbacks<MessageResponse>,
-): UseMutationResult<MessageResponse, unknown, ResetPasswordPayload> =>
+): UseMutationResult<MessageResponse, unknown, ResetPasswordRequest> =>
   useMutation({
     mutationFn: authApi.resetPassword,
     onSuccess: (data) => {
