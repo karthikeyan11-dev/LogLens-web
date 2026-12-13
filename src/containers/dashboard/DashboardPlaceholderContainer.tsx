@@ -5,7 +5,7 @@ import { DashboardPlaceholderView } from '@/components/dashboard/DashboardPlaceh
 import { DASHBOARD_PLACEHOLDER_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { TOAST_MESSAGES } from '@/constants/toast';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 
 export function DashboardPlaceholderContainer(): ReactElement {

@@ -1,25 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  createContext,
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useState,
-} from 'react';
+import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
 
+import type { UserProfile } from '@/api/sdk';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
-import type { UserProfile } from '@/types/auth';
-
-export type AuthContextValue = {
-  readonly user: UserProfile | null;
-  readonly token: string | null;
-  readonly isAuthenticated: boolean;
-  readonly setSession: (token: string, user: UserProfile) => void;
-  readonly clearSession: () => void;
-};
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext } from '@/context/authContextInstance';
 
 export function AuthProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const qc = useQueryClient();
@@ -55,11 +39,3 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
     </AuthContext.Provider>
   );
 }
-
-export const useAuth = (): AuthContextValue => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return ctx;
-};

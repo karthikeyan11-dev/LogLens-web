@@ -72,7 +72,7 @@ describe('VerifyOtpContainer', () => {
       expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Expired OTP');
     });
 
-    verifySpy.mockResolvedValueOnce({ message: 'Verified' });
+    verifySpy.mockResolvedValueOnce({ message: 'Verified', resetToken: 'a'.repeat(64) });
     fireEvent.click(screen.getByRole('button', { name: VERIFY_OTP_COPY.submitLabel }));
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.login);

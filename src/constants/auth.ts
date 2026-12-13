@@ -64,8 +64,8 @@ export const FORGOT_PASSWORD_COPY = {
   emailPlaceholder: 'you@example.com',
   sendOtpLabel: 'Send Reset Code',
   sendingOtpLabel: 'Sending...',
-  step2HintPrefix: 'If an account exists for',
-  step2HintSuffix: ", we've sent a 6-digit code to it.",
+  step2HintPrefix: "We've sent a 6-digit verification code to",
+  step2HintSuffix: '.',
   otpLabel: 'Enter OTP',
   otpPlaceholder: '6-digit OTP',
   resendPrompt: "Didn't get anything? Double-check the email is correct, or",
@@ -110,6 +110,7 @@ export const AUTH_VALIDATION_ERRORS = {
   passwordMaxBytes: 'Password must not exceed 72 UTF-8 bytes.',
   passwordMismatch: 'Passwords do not match.',
   invalidOtp: 'Please enter a valid 6-digit verification code.',
+  missingResetToken: 'Your verification session has expired. Please verify the code again.',
   genericRequestFailed: 'Unable to complete the request. Please try again.',
 } as const;
 

@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 
+import type { UserProfile } from '@/api/sdk';
 import { AppButton } from '@/components/common/AppButton';
 import { DASHBOARD_PLACEHOLDER_COPY } from '@/constants/auth';
-import type { UserProfile } from '@/types/auth';
 
 export type DashboardPlaceholderViewProps = {
   readonly user: UserProfile | null;
