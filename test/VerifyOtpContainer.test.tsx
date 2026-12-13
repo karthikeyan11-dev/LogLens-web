@@ -7,6 +7,7 @@ import { authApi } from '@/api/client';
 import { AUTH_VALIDATION_ERRORS, VERIFY_OTP_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { VerifyOtpContainer } from '@/containers/auth/VerifyOtpContainer';
+import { ToastProvider } from '@/context/ToastContext';
 
 const mockNavigate = jest.fn();
 
@@ -19,7 +20,9 @@ const renderWithProviders = (ui: ReactElement): void => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 };
@@ -48,17 +51,17 @@ describe('VerifyOtpContainer', () => {
     resendSpy.mockRejectedValueOnce(new Error('Resend failed'));
     fireEvent.click(screen.getByRole('button', { name: VERIFY_OTP_COPY.resendLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Resend failed');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Resend failed');
     });
 
     resendSpy.mockResolvedValueOnce({ message: 'Code sent' });
     fireEvent.click(screen.getByRole('button', { name: VERIFY_OTP_COPY.resendLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe('Code sent');
+      expect(screen.getAllByRole('status')[0]?.textContent).toBe('Code sent');
     });
 
     fireEvent.click(screen.getByRole('button', { name: VERIFY_OTP_COPY.submitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.invalidOtp);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(AUTH_VALIDATION_ERRORS.invalidOtp);
 
     fireEvent.change(screen.getByPlaceholderText(VERIFY_OTP_COPY.otpPlaceholder), {
       target: { value: '654321' },
@@ -66,7 +69,7 @@ describe('VerifyOtpContainer', () => {
     verifySpy.mockRejectedValueOnce(new Error('Expired OTP'));
     fireEvent.click(screen.getByRole('button', { name: VERIFY_OTP_COPY.submitLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Expired OTP');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Expired OTP');
     });
 
     verifySpy.mockResolvedValueOnce({ message: 'Verified' });

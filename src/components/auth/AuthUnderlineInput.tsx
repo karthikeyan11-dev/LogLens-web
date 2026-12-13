@@ -62,7 +62,7 @@ export function AuthUnderlineInput({
           disabled={disabled}
           maxLength={maxLength}
           onChange={onChange}
-          className={`text-light-ink placeholder:text-light-ink-muted h-14 w-full bg-transparent text-base outline-none disabled:opacity-60 ${
+          className={`text-light-ink caret-light-ink placeholder:text-light-ink-muted h-14 w-full bg-transparent text-base outline-none [color-scheme:light] disabled:opacity-60 ${
             leadingIcon ? 'pl-3' : 'pl-1.5'
           } ${showToggle ? 'pr-10' : 'pr-1.5'}`}
         />

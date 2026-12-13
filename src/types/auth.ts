@@ -26,6 +26,10 @@ export type RegisterPayload = {
   readonly password: string;
 };
 
+export type CheckEmailPayload = {
+  readonly email: string;
+};
+
 export type ForgotPasswordPayload = {
   readonly email: string;
 };

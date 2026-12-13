@@ -13,6 +13,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { SignUpContainer } from '@/containers/auth/SignUpContainer';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/context/ToastContext';
 
 const mockNavigate = jest.fn();
 
@@ -25,9 +26,11 @@ const renderWithProviders = (ui: ReactElement): void => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <AuthProvider>
-        <MemoryRouter>{ui}</MemoryRouter>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter>{ui}</MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 };
@@ -38,7 +41,13 @@ describe('SignUpContainer', () => {
     localStorage.clear();
   });
 
-  it('validates step 1 fields, supports step navigation, and validates step 2 passwords', () => {
+  it('validates step 1 fields, blocks existing email on step 1, supports step navigation, and validates step 2 passwords', async () => {
+    const checkEmailSpy = jest.spyOn(authApi, 'checkEmail');
+    checkEmailSpy.mockRejectedValueOnce(
+      new Error('An account with this email already exists. Please try Sign in.'),
+    );
+    checkEmailSpy.mockResolvedValue({ message: 'Email is available' });
+
     renderWithProviders(<SignUpContainer />);
 
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.nextLabel }));
@@ -61,20 +70,38 @@ describe('SignUpContainer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.nextLabel }));
 
-    expect(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder)).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+        'An account with this email already exists. Please try Sign in.',
+      );
+    });
+    expect(screen.queryByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.nextLabel }));
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder)).toBeDefined();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.backLabel }));
     expect(screen.getByPlaceholderText(SIGN_UP_COPY.namePlaceholder)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.nextLabel }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder)).toBeDefined();
+    });
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.submitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMinLength);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.passwordMinLength,
+    );
 
     fireEvent.change(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder), {
       target: { value: '😀'.repeat(25) },
     });
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.submitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMaxBytes);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.passwordMaxBytes,
+    );
 
     fireEvent.change(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder), {
       target: { value: 'Password123!' },
@@ -83,7 +110,9 @@ describe('SignUpContainer', () => {
       target: { value: 'Different123!' },
     });
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.submitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMismatch);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.passwordMismatch,
+    );
 
     const pwdInput = screen.getByPlaceholderText<HTMLInputElement>(
       SIGN_UP_COPY.passwordPlaceholder,
@@ -93,6 +122,7 @@ describe('SignUpContainer', () => {
   });
 
   it('submits registration and handles onError, onSuccess, and Sign In tab switch', async () => {
+    jest.spyOn(authApi, 'checkEmail').mockResolvedValue({ message: 'Email is available' });
     const registerSpy = jest.spyOn(authApi, 'register');
     registerSpy.mockRejectedValueOnce(new Error('Email is already registered'));
 
@@ -106,6 +136,10 @@ describe('SignUpContainer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.nextLabel }));
 
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder)).toBeDefined();
+    });
+
     fireEvent.change(screen.getByPlaceholderText(SIGN_UP_COPY.passwordPlaceholder), {
       target: { value: 'Password123!' },
     });
@@ -115,7 +149,7 @@ describe('SignUpContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: SIGN_UP_COPY.submitLabel }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Email is already registered');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Email is already registered');
     });
 
     registerSpy.mockResolvedValueOnce({

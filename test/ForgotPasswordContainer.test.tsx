@@ -7,6 +7,7 @@ import { authApi } from '@/api/client';
 import { AUTH_VALIDATION_ERRORS, FORGOT_PASSWORD_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
+import { ToastProvider } from '@/context/ToastContext';
 
 const mockNavigate = jest.fn();
 
@@ -19,7 +20,9 @@ const renderWithProviders = (ui: ReactElement): void => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 };
@@ -50,7 +53,7 @@ describe('ForgotPasswordContainer', () => {
     forgotSpy.mockRejectedValueOnce(new Error('Rate limited'));
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Rate limited');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Rate limited');
     });
 
     forgotSpy.mockResolvedValueOnce({ message: 'OTP sent' });
@@ -72,11 +75,11 @@ describe('ForgotPasswordContainer', () => {
     forgotSpy.mockResolvedValueOnce({ message: 'OTP resent' });
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resendOtpLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe('OTP resent');
+      expect(screen.getAllByRole('status')[0]?.textContent).toBe('OTP resent');
     });
 
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.invalidOtp);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(AUTH_VALIDATION_ERRORS.invalidOtp);
 
     fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder), {
       target: { value: '123456' },
@@ -84,7 +87,7 @@ describe('ForgotPasswordContainer', () => {
     verifySpy.mockRejectedValueOnce(new Error('Invalid OTP'));
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Invalid OTP');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Invalid OTP');
     });
 
     verifySpy.mockResolvedValueOnce({ message: 'OTP verified' });
@@ -103,7 +106,9 @@ describe('ForgotPasswordContainer', () => {
     expect(pwdInput.type).toBe('text');
 
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMinLength);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.passwordMinLength,
+    );
 
     fireEvent.change(pwdInput, {
       target: { value: 'NewPassword123!' },
@@ -112,7 +117,9 @@ describe('ForgotPasswordContainer', () => {
       target: { value: 'Mismatch123!' },
     });
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
-    expect(screen.getByRole('alert').textContent).toBe(AUTH_VALIDATION_ERRORS.passwordMismatch);
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.passwordMismatch,
+    );
 
     fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.confirmPasswordPlaceholder), {
       target: { value: 'NewPassword123!' },
@@ -120,13 +127,13 @@ describe('ForgotPasswordContainer', () => {
     resetSpy.mockRejectedValueOnce(new Error('Reset failed'));
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Reset failed');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Reset failed');
     });
 
     resetSpy.mockResolvedValueOnce({ message: 'Updated' });
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe(FORGOT_PASSWORD_COPY.doneMessage);
+      expect(screen.getAllByRole('status')[0]?.textContent).toBe(FORGOT_PASSWORD_COPY.doneMessage);
     });
 
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backToSignInLabel }));

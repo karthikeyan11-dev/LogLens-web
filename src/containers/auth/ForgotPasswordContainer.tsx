@@ -12,11 +12,13 @@ import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 import { FORGOT_PASSWORD_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
+import { TOAST_MESSAGES } from '@/constants/toast';
 import {
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useVerifyOtpMutation,
 } from '@/hooks/useAuthMutations';
+import { useToast } from '@/hooks/useToast';
 import {
   validateEmail,
   validateNewPassword,
@@ -26,6 +28,7 @@ import {
 
 export function ForgotPasswordContainer(): ReactElement {
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [email, setEmail] = useState('');
@@ -44,11 +47,13 @@ export function ForgotPasswordContainer(): ReactElement {
     onSuccess: (data) => {
       setErrorMessage(null);
       setInfoMessage(data.message);
+      showSuccess(data.message);
       setStep(2);
     },
     onError: (message) => {
       setInfoMessage(null);
       setErrorMessage(message);
+      showError(message);
     },
   });
 
@@ -56,11 +61,13 @@ export function ForgotPasswordContainer(): ReactElement {
     onSuccess: () => {
       setErrorMessage(null);
       setInfoMessage(null);
+      showSuccess(TOAST_MESSAGES.otpVerifiedSuccess);
       setStep(3);
     },
     onError: (message) => {
       setInfoMessage(null);
       setErrorMessage(message);
+      showError(message);
     },
   });
 
@@ -68,11 +75,13 @@ export function ForgotPasswordContainer(): ReactElement {
     onSuccess: () => {
       setErrorMessage(null);
       setInfoMessage(null);
+      showSuccess(TOAST_MESSAGES.passwordResetSuccess);
       setStep(4);
     },
     onError: (message) => {
       setInfoMessage(null);
       setErrorMessage(message);
+      showError(message);
     },
   });
 

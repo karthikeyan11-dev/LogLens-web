@@ -6,6 +6,7 @@ import { DASHBOARD_PLACEHOLDER_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { DashboardPlaceholderContainer } from '@/containers/dashboard/DashboardPlaceholderContainer';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/context/ToastContext';
 
 const mockNavigate = jest.fn();
 
@@ -19,11 +20,13 @@ describe('DashboardPlaceholderContainer', () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
-        <AuthProvider>
-          <MemoryRouter>
-            <DashboardPlaceholderContainer />
-          </MemoryRouter>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <MemoryRouter>
+              <DashboardPlaceholderContainer />
+            </MemoryRouter>
+          </AuthProvider>
+        </ToastProvider>
       </QueryClientProvider>,
     );
 

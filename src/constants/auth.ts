@@ -47,6 +47,7 @@ export const SIGN_UP_COPY = {
   confirmPasswordLabel: 'Confirm Password',
   confirmPasswordPlaceholder: 'Re-enter your password',
   nextLabel: 'Continue',
+  checkingEmailLabel: 'Checking...',
   submitLabel: 'Create Account',
   submittingLabel: 'Creating account...',
   showPasswordLabel: 'Show password',
