@@ -13,10 +13,12 @@ import { VerifyOtpForm } from '@/components/auth/VerifyOtpForm';
 import { VERIFY_OTP_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { useForgotPasswordMutation, useVerifyOtpMutation } from '@/hooks/useAuthMutations';
+import { useToast } from '@/hooks/useToast';
 import { validateEmail, validateOtpCode } from '@/utils/authValidation';
 
 export function VerifyOtpContainer(): ReactElement {
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
 
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -31,11 +33,13 @@ export function VerifyOtpContainer(): ReactElement {
     onSuccess: () => {
       setErrorMessage(null);
       setSuccessMessage(VERIFY_OTP_COPY.verifiedMessage);
+      showSuccess(VERIFY_OTP_COPY.verifiedMessage);
       void navigate(APP_ROUTES.login);
     },
     onError: (message) => {
       setSuccessMessage(null);
       setErrorMessage(message);
+      showError(message);
     },
   });
 
@@ -43,10 +47,12 @@ export function VerifyOtpContainer(): ReactElement {
     onSuccess: (data) => {
       setErrorMessage(null);
       setSuccessMessage(data.message);
+      showSuccess(data.message);
     },
     onError: (message) => {
       setSuccessMessage(null);
       setErrorMessage(message);
+      showError(message);
     },
   });
 

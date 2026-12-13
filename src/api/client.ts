@@ -5,6 +5,7 @@ import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { env } from '@/lib/env';
 import type {
   AuthResponse,
+  CheckEmailPayload,
   ForgotPasswordPayload,
   LoginPayload,
   MessageResponse,
@@ -54,6 +55,10 @@ export const authApi = {
   },
   register: async (payload: RegisterPayload): Promise<AuthResponse> => {
     const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
+    return data;
+  },
+  checkEmail: async (payload: CheckEmailPayload): Promise<MessageResponse> => {
+    const { data } = await apiClient.post<MessageResponse>('/auth/check-email', payload);
     return data;
   },
   getMe: async (): Promise<UserProfile> => {

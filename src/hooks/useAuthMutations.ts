@@ -3,6 +3,7 @@ import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { authApi, extractApiErrorMessage } from '@/api/client';
 import type {
   AuthResponse,
+  CheckEmailPayload,
   ForgotPasswordPayload,
   LoginPayload,
   MessageResponse,
@@ -60,6 +61,19 @@ export const useVerifyOtpMutation = (
 ): UseMutationResult<MessageResponse, unknown, VerifyOtpPayload> =>
   useMutation({
     mutationFn: authApi.verifyOtp,
+    onSuccess: (data) => {
+      callbacks?.onSuccess?.(data);
+    },
+    onError: (error) => {
+      callbacks?.onError?.(extractApiErrorMessage(error));
+    },
+  });
+
+export const useCheckEmailMutation = (
+  callbacks?: MutationCallbacks<MessageResponse>,
+): UseMutationResult<MessageResponse, unknown, CheckEmailPayload> =>
+  useMutation({
+    mutationFn: authApi.checkEmail,
     onSuccess: (data) => {
       callbacks?.onSuccess?.(data);
     },

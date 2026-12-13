@@ -12,8 +12,10 @@ import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { SignUpForm } from '@/components/auth/SignUpForm';
 import { SIGN_UP_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
+import { TOAST_MESSAGES } from '@/constants/toast';
 import { useAuth } from '@/context/AuthContext';
-import { useRegisterMutation } from '@/hooks/useAuthMutations';
+import { useCheckEmailMutation, useRegisterMutation } from '@/hooks/useAuthMutations';
+import { useToast } from '@/hooks/useToast';
 import {
   validateEmail,
   validateFullName,
@@ -24,6 +26,7 @@ import {
 export function SignUpContainer(): ReactElement {
   const navigate = useNavigate();
   const { setSession } = useAuth();
+  const { showSuccess, showError } = useToast();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState('');
@@ -37,13 +40,26 @@ export function SignUpContainer(): ReactElement {
     document.title = SIGN_UP_COPY.documentTitle;
   }, []);
 
+  const checkEmailMutation = useCheckEmailMutation({
+    onSuccess: () => {
+      setErrorMessage(null);
+      setStep(2);
+    },
+    onError: (message) => {
+      setErrorMessage(message);
+      showError(message);
+    },
+  });
+
   const registerMutation = useRegisterMutation({
     onSuccess: (data) => {
       setSession(data.token, data.user);
+      showSuccess(TOAST_MESSAGES.signUpSuccess);
       void navigate(APP_ROUTES.dashboard);
     },
     onError: (message) => {
       setErrorMessage(message);
+      showError(message);
     },
   });
 
@@ -84,9 +100,8 @@ export function SignUpContainer(): ReactElement {
       return;
     }
 
-    setErrorMessage(null);
-    setStep(2);
-  }, [name, email]);
+    checkEmailMutation.mutate({ email: email.trim() });
+  }, [name, email, checkEmailMutation]);
 
   const handlePrevStep = useCallback(() => {
     setErrorMessage(null);
@@ -136,7 +151,7 @@ export function SignUpContainer(): ReactElement {
         confirmPassword={confirmPassword}
         showPassword={showPassword}
         errorMessage={errorMessage}
-        isSubmitting={registerMutation.isPending}
+        isSubmitting={checkEmailMutation.isPending || registerMutation.isPending}
         onNameChange={handleNameChange}
         onEmailChange={handleEmailChange}
         onPasswordChange={handlePasswordChange}

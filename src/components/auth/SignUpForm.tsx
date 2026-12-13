@@ -154,10 +154,11 @@ export function SignUpForm({
             variant="primary"
             size="lg"
             fullWidth
+            disabled={isSubmitting}
             onClick={onNextStep}
-            rightIcon={<ArrowRight className="h-4 w-4" />}
+            rightIcon={!isSubmitting ? <ArrowRight className="h-4 w-4" /> : undefined}
           >
-            <span>{SIGN_UP_COPY.nextLabel}</span>
+            <span>{isSubmitting ? SIGN_UP_COPY.checkingEmailLabel : SIGN_UP_COPY.nextLabel}</span>
           </AppButton>
         ) : (
           <AppButton

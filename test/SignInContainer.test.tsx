@@ -13,6 +13,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { SignInContainer } from '@/containers/auth/SignInContainer';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/context/ToastContext';
 
 const mockNavigate = jest.fn();
 
@@ -25,9 +26,11 @@ const renderWithProviders = (ui: ReactElement): void => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <AuthProvider>
-        <MemoryRouter>{ui}</MemoryRouter>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter>{ui}</MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 };
@@ -73,7 +76,7 @@ describe('SignInContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: SIGN_IN_COPY.submitLabel }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Invalid email or password');
+      expect(screen.getAllByRole('alert')[0]?.textContent).toBe('Invalid email or password');
     });
 
     loginSpy.mockResolvedValueOnce({

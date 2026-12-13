@@ -12,13 +12,16 @@ import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { SIGN_IN_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
+import { TOAST_MESSAGES } from '@/constants/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useLoginMutation } from '@/hooks/useAuthMutations';
+import { useToast } from '@/hooks/useToast';
 import { validateEmail, validateLoginPassword } from '@/utils/authValidation';
 
 export function SignInContainer(): ReactElement {
   const navigate = useNavigate();
   const { setSession } = useAuth();
+  const { showSuccess, showError } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,10 +35,12 @@ export function SignInContainer(): ReactElement {
   const loginMutation = useLoginMutation({
     onSuccess: (data) => {
       setSession(data.token, data.user);
+      showSuccess(TOAST_MESSAGES.signInSuccess);
       void navigate(APP_ROUTES.dashboard);
     },
     onError: (message) => {
       setErrorMessage(message);
+      showError(message);
     },
   });
 
