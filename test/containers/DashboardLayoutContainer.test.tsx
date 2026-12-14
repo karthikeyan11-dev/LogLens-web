@@ -10,15 +10,28 @@ import {
   type DashboardOutletContext,
 } from '@/containers/dashboard/DashboardLayoutContainer';
 import * as useAuthModule from '@/hooks/useAuth';
-import * as useAuthMutationsModule from '@/hooks/useAuthMutations';
-import * as useLogMutationsModule from '@/hooks/useLogMutations';
-import * as useLogQueriesModule from '@/hooks/useLogQueries';
 import * as useToastModule from '@/hooks/useToast';
 
+const mockUseLogoutMutation = jest.fn();
+const mockUseLogFilesQuery = jest.fn();
+const mockUseUploadLogFileMutation = jest.fn();
+
 jest.mock('@/hooks/useAuth');
-jest.mock('@/hooks/useAuthMutations');
-jest.mock('@/hooks/useLogQueries');
-jest.mock('@/hooks/useLogMutations');
+jest.mock('@/hooks/useAuthMutations', () => ({
+  get useLogoutMutation() {
+    return mockUseLogoutMutation;
+  },
+}));
+jest.mock('@/hooks/useLogQueries', () => ({
+  get useLogFilesQuery() {
+    return mockUseLogFilesQuery;
+  },
+}));
+jest.mock('@/hooks/useLogMutations', () => ({
+  get useUploadLogFileMutation() {
+    return mockUseUploadLogFileMutation;
+  },
+}));
 jest.mock('@/hooks/useToast');
 
 function OutletTrigger() {
@@ -38,9 +51,9 @@ describe('DashboardLayoutContainer', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    jest.mocked(useAuthMutationsModule.useLogoutMutation).mockReturnValue({
+    mockUseLogoutMutation.mockReturnValue({
       mutate: logoutMutate,
-    } as never);
+    });
     jest.mocked(useAuthModule.useAuth).mockReturnValue({
       user: {
         id: 'u1',
@@ -61,16 +74,16 @@ describe('DashboardLayoutContainer', () => {
       showError: jest.fn(),
       dismissToast: jest.fn(),
     });
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    mockUseLogFilesQuery.mockReturnValue({
       data: {
         items: [],
         pageInfo: { limit: 50, nextCursor: null, hasNextPage: false },
       },
-    } as never);
-    jest.mocked(useLogMutationsModule.useUploadLogFileMutation).mockReturnValue({
+    });
+    mockUseUploadLogFileMutation.mockReturnValue({
       mutate: jest.fn(),
       isPending: false,
-    } as never);
+    });
   });
 
   it('renders sidebar navigation, upload modal, mobile menu, and confirms sign out', () => {

@@ -5,9 +5,18 @@ import { LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
 import { DASHBOARD_COPY } from '@/constants/dashboard';
 import { APP_ROUTES } from '@/constants/routes';
 import { OverviewContainer } from '@/containers/dashboard/OverviewContainer';
-import * as useLogQueriesModule from '@/hooks/useLogQueries';
 
-jest.mock('@/hooks/useLogQueries');
+const mockUseLogFilesQuery = jest.fn();
+const mockUseWorkspaceAnalyticsQuery = jest.fn();
+
+jest.mock('@/hooks/useLogQueries', () => ({
+  get useLogFilesQuery() {
+    return mockUseLogFilesQuery;
+  },
+  get useWorkspaceAnalyticsQuery() {
+    return mockUseWorkspaceAnalyticsQuery;
+  },
+}));
 
 const mockOutletContext = { openUploadModal: jest.fn() };
 
@@ -19,7 +28,7 @@ describe('OverviewContainer', () => {
   it('computes real metrics from uploaded files, handles error retry, and navigates', () => {
     const refetch = jest.fn();
     const refetchAnalytics = jest.fn();
-    jest.mocked(useLogQueriesModule.useWorkspaceAnalyticsQuery).mockReturnValue({
+    mockUseWorkspaceAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -51,8 +60,8 @@ describe('OverviewContainer', () => {
           },
         ],
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    });
+    mockUseLogFilesQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -110,7 +119,7 @@ describe('OverviewContainer', () => {
         ],
         pageInfo: { limit: 20, nextCursor: null, hasNextPage: false },
       },
-    } as never);
+    });
 
     const { unmount } = render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboard]}>
@@ -138,20 +147,20 @@ describe('OverviewContainer', () => {
     unmount();
 
     // Test View all files navigation and error retry state
-    jest.mocked(useLogQueriesModule.useWorkspaceAnalyticsQuery).mockReturnValue({
+    mockUseWorkspaceAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: true,
       error: new Error('Analytics load failed'),
       refetch: refetchAnalytics,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    });
+    mockUseLogFilesQuery.mockReturnValue({
       isLoading: false,
       isError: true,
       error: new Error('Overview load failed'),
       refetch,
       data: undefined,
-    } as never);
+    });
 
     render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboard]}>

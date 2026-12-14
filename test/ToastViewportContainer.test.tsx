@@ -33,7 +33,10 @@ function ToastTrigger(): ReactElement {
 describe('ToastProvider and ToastViewportContainer', () => {
   beforeAll(() => {
     if (typeof globalThis.PointerEvent === 'undefined') {
-      globalThis.PointerEvent = MouseEvent as unknown as typeof PointerEvent;
+      Object.defineProperty(globalThis, 'PointerEvent', {
+        value: MouseEvent,
+        configurable: true,
+      });
     }
   });
 
