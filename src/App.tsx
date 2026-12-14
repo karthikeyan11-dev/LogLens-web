@@ -3,10 +3,13 @@ import type { ReactElement } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { APP_ROUTES } from '@/constants/routes';
+import { AdminOverviewContainer } from '@/containers/admin/AdminOverviewContainer';
+import { AdminUsersContainer } from '@/containers/admin/AdminUsersContainer';
 import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
 import { ProtectedRouteContainer } from '@/containers/auth/ProtectedRouteContainer';
 import { SignInContainer } from '@/containers/auth/SignInContainer';
 import { SignUpContainer } from '@/containers/auth/SignUpContainer';
+import { SuperAdminRouteContainer } from '@/containers/auth/SuperAdminRouteContainer';
 import { VerifyOtpContainer } from '@/containers/auth/VerifyOtpContainer';
 import { DashboardLayoutContainer } from '@/containers/dashboard/DashboardLayoutContainer';
 import { OverviewContainer } from '@/containers/dashboard/OverviewContainer';
@@ -36,6 +39,13 @@ export function App(): ReactElement {
                   <Route path={APP_ROUTES.dashboardFiles} element={<LogFilesContainer />} />
                   <Route path={APP_ROUTES.dashboardEntries} element={<LogEntriesContainer />} />
                   <Route path={APP_ROUTES.dashboardFileDetail} element={<LogEntriesContainer />} />
+                  <Route element={<SuperAdminRouteContainer />}>
+                    <Route path={APP_ROUTES.dashboardAdmin} element={<AdminOverviewContainer />} />
+                    <Route
+                      path={APP_ROUTES.dashboardAdminUsers}
+                      element={<AdminUsersContainer />}
+                    />
+                  </Route>
                 </Route>
               </Route>
 

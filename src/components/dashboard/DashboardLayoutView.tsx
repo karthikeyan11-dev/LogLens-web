@@ -15,6 +15,7 @@ export type DashboardLayoutViewProps = {
   readonly subtitle: string;
   readonly mobileMenuOpen: boolean;
   readonly isSignOutDialogOpen: boolean;
+  readonly showUploadButton?: boolean;
   readonly onOpenUpload: () => void;
   readonly onOpenMobileMenu: () => void;
   readonly onCloseMobileMenu: () => void;
@@ -34,6 +35,7 @@ export function DashboardLayoutView({
   subtitle,
   mobileMenuOpen,
   isSignOutDialogOpen,
+  showUploadButton = true,
   onOpenUpload,
   onOpenMobileMenu,
   onCloseMobileMenu,
@@ -78,6 +80,7 @@ export function DashboardLayoutView({
           breadcrumb={breadcrumb}
           title={title}
           subtitle={subtitle}
+          showUploadButton={showUploadButton}
           onOpenUpload={onOpenUpload}
           onOpenMenu={onOpenMobileMenu}
         />

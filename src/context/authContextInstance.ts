@@ -6,6 +6,7 @@ export type AuthContextValue = {
   readonly user: UserProfile | null;
   readonly token: string | null;
   readonly isAuthenticated: boolean;
+  readonly isUserLoading?: boolean;
   readonly setSession: (token: string, refreshToken: string, user: UserProfile) => void;
   readonly clearSession: () => void;
 };

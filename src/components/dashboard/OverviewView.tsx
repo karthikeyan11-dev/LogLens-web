@@ -27,7 +27,6 @@ export type OverviewViewProps = {
   readonly onRetryAnalytics: () => void;
   readonly onInspectFile: (fileId: string) => void;
   readonly onViewAllFiles: () => void;
-  readonly onOpenUpload: () => void;
 };
 
 export function OverviewView({
@@ -42,7 +41,6 @@ export function OverviewView({
   onRetryAnalytics,
   onInspectFile,
   onViewAllFiles,
-  onOpenUpload,
 }: OverviewViewProps): ReactElement {
   return (
     <div className="space-y-6">
@@ -91,7 +89,6 @@ export function OverviewView({
         onRetry={onRetry}
         onInspectFile={onInspectFile}
         onViewAllFiles={onViewAllFiles}
-        onOpenUpload={onOpenUpload}
       />
     </div>
   );

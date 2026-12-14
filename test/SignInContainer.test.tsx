@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { authApi } from '@/api/client';
+import { UserProfileRoleEnum } from '@/api/sdk';
 import {
   AUTH_LAYOUT_COPY,
   AUTH_TABS_COPY,
@@ -96,6 +97,25 @@ describe('SignInContainer', () => {
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.dashboard);
+    });
+
+    loginSpy.mockResolvedValueOnce({
+      token: 'admin-jwt-token',
+      refreshToken: 'admin-refresh-token',
+      user: {
+        id: 'admin-1',
+        email: 'admin@loglens.dev',
+        name: 'Super Admin',
+        role: UserProfileRoleEnum.SuperAdmin,
+        isActive: true,
+        lastLoginAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: SIGN_IN_COPY.submitLabel }));
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.dashboardAdmin);
     });
 
     fireEvent.click(screen.getByRole('tab', { name: AUTH_TABS_COPY.signUpTab }));

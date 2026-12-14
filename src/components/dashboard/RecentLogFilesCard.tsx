@@ -1,4 +1,4 @@
-import { ArrowRight, Upload } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import type { LogFileSummary } from '@/api/sdk';
@@ -17,7 +17,6 @@ export type RecentLogFilesCardProps = {
   readonly onRetry: () => void;
   readonly onInspectFile: (fileId: string) => void;
   readonly onViewAllFiles: () => void;
-  readonly onOpenUpload: () => void;
 };
 
 export function RecentLogFilesCard({
@@ -27,7 +26,6 @@ export function RecentLogFilesCard({
   onRetry,
   onInspectFile,
   onViewAllFiles,
-  onOpenUpload,
 }: RecentLogFilesCardProps): ReactElement {
   return (
     <section className="bg-surface border-hairline rounded-xl border">
@@ -58,15 +56,6 @@ export function RecentLogFilesCard({
           <p className="text-ink-muted mt-1 max-w-md text-xs">
             {DASHBOARD_COPY.overview.emptyRecentDescription}
           </p>
-          <AppButton
-            variant="primary"
-            size="sm"
-            leftIcon={<Upload className="h-3.5 w-3.5" />}
-            onClick={onOpenUpload}
-            className="mt-4"
-          >
-            {DASHBOARD_COPY.topBar.uploadButton}
-          </AppButton>
         </div>
       ) : (
         <div className="divide-hairline divide-y">

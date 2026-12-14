@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { UserProfileRoleEnum } from '@/api/sdk';
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { SignInForm } from '@/components/auth/SignInForm';
 import { SIGN_IN_COPY } from '@/constants/auth';
@@ -36,7 +37,11 @@ export function SignInContainer(): ReactElement {
     onSuccess: (data) => {
       setSession(data.token, data.refreshToken, data.user);
       showSuccess(TOAST_MESSAGES.signInSuccess);
-      void navigate(APP_ROUTES.dashboard);
+      const targetRoute =
+        data.user.role === UserProfileRoleEnum.SuperAdmin
+          ? APP_ROUTES.dashboardAdmin
+          : APP_ROUTES.dashboard;
+      void navigate(targetRoute);
     },
     onError: (message) => {
       setErrorMessage(message);
