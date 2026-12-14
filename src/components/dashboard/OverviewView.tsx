@@ -1,7 +1,8 @@
 import { Activity, AlertTriangle, FileText, ScrollText } from 'lucide-react';
 import type { ReactElement } from 'react';
 
-import type { LogFileSummary } from '@/api/sdk';
+import type { LogAnalyticsResponse, LogFileSummary } from '@/api/sdk';
+import { ActivityTimelineCard } from '@/components/dashboard/ActivityTimelineCard';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { RecentLogFilesCard } from '@/components/dashboard/RecentLogFilesCard';
 import { DASHBOARD_COPY } from '@/constants/dashboard';
@@ -17,9 +18,13 @@ export type OverviewMetrics = {
 export type OverviewViewProps = {
   readonly metrics: OverviewMetrics;
   readonly recentFiles: readonly LogFileSummary[];
+  readonly analytics: LogAnalyticsResponse | null;
+  readonly isAnalyticsLoading: boolean;
+  readonly analyticsErrorMessage: string | null;
   readonly isLoading: boolean;
   readonly errorMessage: string | null;
   readonly onRetry: () => void;
+  readonly onRetryAnalytics: () => void;
   readonly onInspectFile: (fileId: string) => void;
   readonly onViewAllFiles: () => void;
   readonly onOpenUpload: () => void;
@@ -28,9 +33,13 @@ export type OverviewViewProps = {
 export function OverviewView({
   metrics,
   recentFiles,
+  analytics,
+  isAnalyticsLoading,
+  analyticsErrorMessage,
   isLoading,
   errorMessage,
   onRetry,
+  onRetryAnalytics,
   onInspectFile,
   onViewAllFiles,
   onOpenUpload,
@@ -67,6 +76,13 @@ export function OverviewView({
           isLoading={isLoading}
         />
       </section>
+
+      <ActivityTimelineCard
+        analytics={analytics}
+        isLoading={isAnalyticsLoading}
+        errorMessage={analyticsErrorMessage}
+        onRetry={onRetryAnalytics}
+      />
 
       <RecentLogFilesCard
         files={recentFiles}

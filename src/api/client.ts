@@ -5,15 +5,20 @@ import {
   type AuthResponse,
   type CheckEmailRequest,
   Configuration,
+  type ErrorGroupListResponse,
   type ErrorResponse,
   type ForgotPasswordRequest,
+  type GetWorkspaceAnalyticsGranularityEnum,
   type ListAllLogEntriesLimitEnum,
   type ListAllLogEntriesSeverityEnum,
   type ListAllLogEntriesSortByEnum,
   type ListAllLogEntriesSortOrderEnum,
+  type ListFileErrorGroupsSeverityEnum,
+  type ListFileErrorGroupsSortByEnum,
   type ListLogFilesSortByEnum,
   type ListLogFilesSortOrderEnum,
   type ListLogFilesStatusEnum,
+  type LogAnalyticsResponse,
   type LogEntryListResponse,
   type LogFileListResponse,
   type LogFileSummary,
@@ -62,6 +67,18 @@ export type ListLogEntryLoggersParams = {
   readonly search?: string | undefined;
   readonly page?: number | undefined;
   readonly limit?: number | undefined;
+};
+
+export type ListFileErrorGroupsParams = {
+  readonly severity?: ListFileErrorGroupsSeverityEnum | undefined;
+  readonly sortBy?: ListFileErrorGroupsSortByEnum | undefined;
+  readonly page?: number | undefined;
+  readonly limit?: number | undefined;
+};
+
+export type CsvExportDownload = {
+  readonly blob: Blob;
+  readonly filename: string;
 };
 
 const apiBasePath = `${env.apiBaseUrl}/api`;
@@ -204,5 +221,43 @@ export const logsApi = {
       params.limit,
     );
     return data;
+  },
+  getWorkspaceAnalytics: async (
+    granularity?: GetWorkspaceAnalyticsGranularityEnum,
+  ): Promise<LogAnalyticsResponse> => {
+    const { data } = await sdkLogsApi.getWorkspaceAnalytics(granularity);
+    return data;
+  },
+  getFileAnalytics: async (
+    fileId: string,
+    granularity?: GetWorkspaceAnalyticsGranularityEnum,
+  ): Promise<LogAnalyticsResponse> => {
+    const { data } = await sdkLogsApi.getFileAnalytics(fileId, granularity);
+    return data;
+  },
+  listFileErrorGroups: async (
+    fileId: string,
+    params: ListFileErrorGroupsParams = {},
+  ): Promise<ErrorGroupListResponse> => {
+    const { data } = await sdkLogsApi.listFileErrorGroups(
+      fileId,
+      params.severity,
+      params.sortBy,
+      params.page,
+      params.limit,
+    );
+    return data;
+  },
+  exportLogFileCsv: async (fileId: string): Promise<CsvExportDownload> => {
+    const response = await sdkLogsApi.exportLogFileCsv(fileId, { responseType: 'blob' });
+    const disposition = String(response.headers['content-disposition'] ?? '');
+    const match = /filename="([^"]+)"/.exec(disposition);
+    const filename = match?.[1] ?? 'investigation-report.csv';
+    const rawData: unknown = response.data;
+    const blob =
+      rawData instanceof Blob
+        ? rawData
+        : new Blob([String(rawData)], { type: 'text/csv;charset=utf-8' });
+    return { blob, filename };
   },
 };

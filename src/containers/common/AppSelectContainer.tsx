@@ -7,6 +7,7 @@ export type AppSelectContainerProps<T extends string = string> = {
   readonly options: readonly SelectOption<T>[];
   readonly ariaLabel?: string | undefined;
   readonly menuPlacement?: 'top' | 'bottom' | undefined;
+  readonly menuAlign?: 'left' | 'right' | undefined;
   readonly selectedLabelOverride?: string | undefined;
   readonly searchable?: boolean | undefined;
   readonly searchValue?: string | undefined;
@@ -25,6 +26,7 @@ export function AppSelectContainer<T extends string = string>({
   options,
   ariaLabel,
   menuPlacement = 'bottom',
+  menuAlign = 'right',
   selectedLabelOverride,
   searchable = false,
   searchValue,
@@ -91,6 +93,7 @@ export function AppSelectContainer<T extends string = string>({
       isOpen={isOpen}
       ariaLabel={ariaLabel}
       menuPlacement={menuPlacement}
+      menuAlign={menuAlign}
       searchable={searchable}
       searchValue={searchValue}
       searchPlaceholder={searchPlaceholder}

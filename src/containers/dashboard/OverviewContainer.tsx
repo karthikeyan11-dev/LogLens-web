@@ -6,12 +6,13 @@ import { LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
 import { type OverviewMetrics, OverviewView } from '@/components/dashboard/OverviewView';
 import { APP_ROUTES, buildFileDetailRoute } from '@/constants/routes';
 import type { DashboardOutletContext } from '@/containers/dashboard/DashboardLayoutContainer';
-import { useLogFilesQuery } from '@/hooks/useLogQueries';
+import { useLogFilesQuery, useWorkspaceAnalyticsQuery } from '@/hooks/useLogQueries';
 
 export function OverviewContainer(): ReactElement {
   const navigate = useNavigate();
   const { openUploadModal } = useOutletContext<DashboardOutletContext>();
   const filesQuery = useLogFilesQuery({ limit: 20 });
+  const analyticsQuery = useWorkspaceAnalyticsQuery();
 
   const files = useMemo(() => filesQuery.data?.items ?? [], [filesQuery.data?.items]);
 
@@ -43,10 +44,17 @@ export function OverviewContainer(): ReactElement {
   const recentFiles = useMemo(() => files.slice(0, 5), [files]);
 
   const errorMessage = filesQuery.isError ? extractApiErrorMessage(filesQuery.error) : null;
+  const analyticsErrorMessage = analyticsQuery.isError
+    ? extractApiErrorMessage(analyticsQuery.error)
+    : null;
 
   const handleRetry = useCallback(() => {
     void filesQuery.refetch();
   }, [filesQuery]);
+
+  const handleRetryAnalytics = useCallback(() => {
+    void analyticsQuery.refetch();
+  }, [analyticsQuery]);
 
   const handleInspectFile = useCallback(
     (fileId: string) => {
@@ -63,9 +71,13 @@ export function OverviewContainer(): ReactElement {
     <OverviewView
       metrics={metrics}
       recentFiles={recentFiles}
+      analytics={analyticsQuery.data ?? null}
+      isAnalyticsLoading={analyticsQuery.isLoading}
+      analyticsErrorMessage={analyticsErrorMessage}
       isLoading={filesQuery.isLoading}
       errorMessage={errorMessage}
       onRetry={handleRetry}
+      onRetryAnalytics={handleRetryAnalytics}
       onInspectFile={handleInspectFile}
       onViewAllFiles={handleViewAllFiles}
       onOpenUpload={openUploadModal}

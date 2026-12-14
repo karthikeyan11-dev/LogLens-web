@@ -18,6 +18,40 @@ function OutletWrapper() {
 describe('OverviewContainer', () => {
   it('computes real metrics from uploaded files, handles error retry, and navigates', () => {
     const refetch = jest.fn();
+    const refetchAnalytics = jest.fn();
+    jest.mocked(useLogQueriesModule.useWorkspaceAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: {
+        totalParsedEntries: 98,
+        malformedLineCount: 2,
+        untimestampedCount: 0,
+        severityCounts: {
+          fatal: 1,
+          error: 4,
+          warn: 5,
+          info: 88,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        timeline: [
+          {
+            bucket: '2026-12-13T10:00:00Z',
+            total: 98,
+            fatal: 1,
+            error: 4,
+            warn: 5,
+            info: 88,
+            debug: 0,
+            trace: 0,
+            unknown: 0,
+          },
+        ],
+      },
+    } as never);
     jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -104,6 +138,13 @@ describe('OverviewContainer', () => {
     unmount();
 
     // Test View all files navigation and error retry state
+    jest.mocked(useLogQueriesModule.useWorkspaceAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error('Analytics load failed'),
+      refetch: refetchAnalytics,
+      data: undefined,
+    } as never);
     jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
       isLoading: false,
       isError: true,
@@ -124,7 +165,14 @@ describe('OverviewContainer', () => {
     );
 
     expect(screen.getByText('Overview load failed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByText('Analytics load failed')).toBeTruthy();
+    const retryButtons = screen.getAllByRole('button', { name: 'Retry' });
+    expect(retryButtons).toHaveLength(2);
+    if (retryButtons[0] && retryButtons[1]) {
+      fireEvent.click(retryButtons[0]);
+      fireEvent.click(retryButtons[1]);
+    }
+    expect(refetchAnalytics).toHaveBeenCalledTimes(1);
     expect(refetch).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByText(DASHBOARD_COPY.overview.viewAllFiles));

@@ -16,6 +16,7 @@ export type AppSelectViewProps<T extends string = string> = {
   readonly isOpen: boolean;
   readonly ariaLabel?: string | undefined;
   readonly menuPlacement?: 'top' | 'bottom' | undefined;
+  readonly menuAlign?: 'left' | 'right' | undefined;
   readonly searchable?: boolean | undefined;
   readonly searchValue?: string | undefined;
   readonly searchPlaceholder?: string | undefined;
@@ -37,6 +38,7 @@ export function AppSelectView<T extends string = string>({
   isOpen,
   ariaLabel,
   menuPlacement = 'bottom',
+  menuAlign = 'right',
   searchable = false,
   searchValue = '',
   searchPlaceholder = '',
@@ -94,9 +96,9 @@ export function AppSelectView<T extends string = string>({
       {isOpen ? (
         <div
           role="listbox"
-          className={`border-hairline bg-surface absolute right-0 z-40 min-w-52 rounded-xl border p-1.5 shadow-xl ${
-            menuPlacement === 'top' ? 'bottom-full mb-1.5' : 'mt-1.5'
-          }`}
+          className={`border-hairline bg-surface absolute z-40 min-w-52 max-w-[calc(100vw-2rem)] rounded-xl border p-1.5 shadow-xl ${
+            menuAlign === 'left' ? 'left-0' : 'left-0 sm:right-0 sm:left-auto'
+          } ${menuPlacement === 'top' ? 'bottom-full mb-1.5' : 'mt-1.5'}`}
         >
           {searchable && onSearchChange ? (
             <div className="border-hairline relative mb-1.5 border-b pb-1.5">
