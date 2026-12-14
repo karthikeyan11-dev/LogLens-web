@@ -1,0 +1,130 @@
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+
+import { DashboardLayoutView } from '@/components/dashboard/DashboardLayoutView';
+import { DASHBOARD_COPY } from '@/constants/dashboard';
+import { APP_ROUTES } from '@/constants/routes';
+import { TOAST_MESSAGES } from '@/constants/toast';
+import { LogUploadModalContainer } from '@/containers/logUpload/LogUploadModalContainer';
+import { useAuth } from '@/hooks/useAuth';
+import { useLogFilesQuery } from '@/hooks/useLogQueries';
+import { useToast } from '@/hooks/useToast';
+
+export type DashboardOutletContext = {
+  readonly openUploadModal: () => void;
+};
+
+type HeaderMeta = {
+  readonly breadcrumb: string;
+  readonly title: string;
+  readonly subtitle: string;
+};
+
+export function DashboardLayoutContainer(): ReactElement {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, clearSession } = useAuth();
+  const { showSuccess } = useToast();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
+
+  const filesQuery = useLogFilesQuery({ limit: 50 });
+
+  const headerMeta: HeaderMeta = useMemo(() => {
+    if (location.pathname === APP_ROUTES.dashboard) {
+      const greetingTitle = user?.name
+        ? `${DASHBOARD_COPY.titles.overviewPrefix} ${user.name}`
+        : DASHBOARD_COPY.titles.overviewFallback;
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.overview,
+        title: greetingTitle,
+        subtitle: DASHBOARD_COPY.titles.overviewSubtitle,
+      };
+    }
+
+    if (location.pathname === APP_ROUTES.dashboardFiles) {
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.files,
+        title: DASHBOARD_COPY.titles.files,
+        subtitle: DASHBOARD_COPY.titles.filesSubtitle,
+      };
+    }
+
+    if (location.pathname === APP_ROUTES.dashboardEntries) {
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.entries,
+        title: DASHBOARD_COPY.titles.entries,
+        subtitle: DASHBOARD_COPY.titles.entriesSubtitle,
+      };
+    }
+
+    return {
+      breadcrumb: DASHBOARD_COPY.breadcrumbs.fileDetail,
+      title: DASHBOARD_COPY.titles.fileDetail,
+      subtitle: DASHBOARD_COPY.titles.fileDetailSubtitle,
+    };
+  }, [location.pathname, user?.name]);
+
+  useEffect(() => {
+    document.title = `${headerMeta.title} — ${DASHBOARD_COPY.brandName}`;
+  }, [headerMeta.title]);
+
+  const handleRequestSignOut = useCallback(() => {
+    setIsSignOutDialogOpen(true);
+  }, []);
+
+  const handleCancelSignOut = useCallback(() => {
+    setIsSignOutDialogOpen(false);
+  }, []);
+
+  const handleConfirmSignOut = useCallback(() => {
+    setIsSignOutDialogOpen(false);
+    clearSession();
+    showSuccess(TOAST_MESSAGES.signedOutSuccess);
+    void navigate(APP_ROUTES.login);
+  }, [clearSession, navigate, showSuccess]);
+
+  const handleOpenUpload = useCallback(() => {
+    setUploadOpen(true);
+  }, []);
+
+  const outletContext = useMemo<DashboardOutletContext>(
+    () => ({ openUploadModal: handleOpenUpload }),
+    [handleOpenUpload],
+  );
+
+  return (
+    <DashboardLayoutView
+      currentPath={location.pathname}
+      user={user}
+      filesCount={filesQuery.data?.items.length}
+      breadcrumb={headerMeta.breadcrumb}
+      title={headerMeta.title}
+      subtitle={headerMeta.subtitle}
+      mobileMenuOpen={mobileMenuOpen}
+      isSignOutDialogOpen={isSignOutDialogOpen}
+      onOpenUpload={handleOpenUpload}
+      onOpenMobileMenu={() => {
+        setMobileMenuOpen(true);
+      }}
+      onCloseMobileMenu={() => {
+        setMobileMenuOpen(false);
+      }}
+      onRequestSignOut={handleRequestSignOut}
+      onConfirmSignOut={handleConfirmSignOut}
+      onCancelSignOut={handleCancelSignOut}
+      uploadModalSlot={
+        uploadOpen ? (
+          <LogUploadModalContainer
+            onClose={() => {
+              setUploadOpen(false);
+            }}
+          />
+        ) : null
+      }
+    >
+      <Outlet context={outletContext} />
+    </DashboardLayoutView>
+  );
+}

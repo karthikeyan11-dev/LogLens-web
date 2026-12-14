@@ -68,7 +68,30 @@ describe('ToastProvider and ToastViewportContainer', () => {
     const errorToast = screen.getByRole('alert');
     expect(errorToast.textContent).toContain('Something went wrong');
 
-    // Swipe horizontally past threshold to dismiss
+    // Pointer move/up without active drag session are ignored
+    fireEvent.pointerMove(errorToast, { pointerId: 1, clientX: 150 });
+    fireEvent.pointerUp(errorToast, { pointerId: 1, clientX: 150 });
+    expect(screen.getByText('Something went wrong')).toBeDefined();
+
+    // Swipe horizontally past threshold to dismiss (with setPointerCapture)
+    Object.defineProperty(errorToast, 'setPointerCapture', {
+      value: jest.fn(),
+      configurable: true,
+    });
+    const nanEvent = (type: string): Event => {
+      const ev = new Event(type, { bubbles: true });
+      Object.defineProperty(ev, 'clientX', { value: Number.NaN });
+      return ev;
+    };
+    fireEvent(errorToast, nanEvent('pointerdown'));
+    fireEvent(errorToast, nanEvent('pointermove'));
+    fireEvent(errorToast, nanEvent('pointerup'));
+    expect(screen.getByText('Something went wrong')).toBeDefined();
+
+    fireEvent.pointerDown(errorToast, { pointerId: 1, clientX: 100 });
+    fireEvent.pointerUp(errorToast, { pointerId: 1, clientX: 100 });
+    expect(screen.getByText('Something went wrong')).toBeDefined();
+
     fireEvent.pointerDown(errorToast, { pointerId: 1, clientX: 100 });
     fireEvent.pointerMove(errorToast, { pointerId: 1, clientX: 200 });
     fireEvent.pointerUp(errorToast, { pointerId: 1, clientX: 200 });

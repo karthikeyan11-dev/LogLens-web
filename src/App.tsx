@@ -4,11 +4,15 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { APP_ROUTES } from '@/constants/routes';
 import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
+import { ProtectedRouteContainer } from '@/containers/auth/ProtectedRouteContainer';
 import { SignInContainer } from '@/containers/auth/SignInContainer';
 import { SignUpContainer } from '@/containers/auth/SignUpContainer';
 import { VerifyOtpContainer } from '@/containers/auth/VerifyOtpContainer';
-import { DashboardPlaceholderContainer } from '@/containers/dashboard/DashboardPlaceholderContainer';
+import { DashboardLayoutContainer } from '@/containers/dashboard/DashboardLayoutContainer';
+import { OverviewContainer } from '@/containers/dashboard/OverviewContainer';
 import { LandingContainer } from '@/containers/landing/LandingContainer';
+import { LogEntriesContainer } from '@/containers/logEntries/LogEntriesContainer';
+import { LogFilesContainer } from '@/containers/logFiles/LogFilesContainer';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { queryClient } from '@/lib/queryClient';
@@ -25,7 +29,16 @@ export function App(): ReactElement {
               <Route path={APP_ROUTES.register} element={<SignUpContainer />} />
               <Route path={APP_ROUTES.forgotPassword} element={<ForgotPasswordContainer />} />
               <Route path={APP_ROUTES.verifyOtp} element={<VerifyOtpContainer />} />
-              <Route path={APP_ROUTES.dashboard} element={<DashboardPlaceholderContainer />} />
+
+              <Route element={<ProtectedRouteContainer />}>
+                <Route element={<DashboardLayoutContainer />}>
+                  <Route path={APP_ROUTES.dashboard} element={<OverviewContainer />} />
+                  <Route path={APP_ROUTES.dashboardFiles} element={<LogFilesContainer />} />
+                  <Route path={APP_ROUTES.dashboardEntries} element={<LogEntriesContainer />} />
+                  <Route path={APP_ROUTES.dashboardFileDetail} element={<LogEntriesContainer />} />
+                </Route>
+              </Route>
+
               <Route path="*" element={<LandingContainer />} />
             </Routes>
           </BrowserRouter>

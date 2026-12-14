@@ -7,7 +7,19 @@ import {
   Configuration,
   type ErrorResponse,
   type ForgotPasswordRequest,
+  type ListAllLogEntriesLimitEnum,
+  type ListAllLogEntriesSeverityEnum,
+  type ListAllLogEntriesSortByEnum,
+  type ListAllLogEntriesSortOrderEnum,
+  type ListLogFilesSortByEnum,
+  type ListLogFilesSortOrderEnum,
+  type ListLogFilesStatusEnum,
+  type LogEntryListResponse,
+  type LogFileListResponse,
+  type LogFileSummary,
+  type LoggersResponse,
   type LoginRequest,
+  LogsApi,
   type MessageResponse,
   type RegisterRequest,
   type ResetPasswordRequest,
@@ -18,6 +30,39 @@ import {
 import { AUTH_VALIDATION_ERRORS } from '@/constants/auth';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { env } from '@/lib/env';
+
+export type ListLogFilesParams = {
+  readonly cursor?: string | undefined;
+  readonly limit?: number | undefined;
+  readonly search?: string | undefined;
+  readonly status?: ListLogFilesStatusEnum | undefined;
+  readonly fromDate?: string | undefined;
+  readonly toDate?: string | undefined;
+  readonly sortBy?: ListLogFilesSortByEnum | undefined;
+  readonly sortOrder?: ListLogFilesSortOrderEnum | undefined;
+};
+
+export type ListLogEntriesParams = {
+  readonly cursor?: string | undefined;
+  readonly limit?: ListAllLogEntriesLimitEnum | undefined;
+  readonly fileId?: string | undefined;
+  readonly search?: string | undefined;
+  readonly severity?: ListAllLogEntriesSeverityEnum | undefined;
+  readonly isMalformed?: boolean | undefined;
+  readonly logger?: string | undefined;
+  readonly fingerprint?: string | undefined;
+  readonly fromDate?: string | undefined;
+  readonly toDate?: string | undefined;
+  readonly sortBy?: ListAllLogEntriesSortByEnum | undefined;
+  readonly sortOrder?: ListAllLogEntriesSortOrderEnum | undefined;
+};
+
+export type ListLogEntryLoggersParams = {
+  readonly fileId?: string | undefined;
+  readonly search?: string | undefined;
+  readonly page?: number | undefined;
+  readonly limit?: number | undefined;
+};
 
 const apiBasePath = `${env.apiBaseUrl}/api`;
 
@@ -41,6 +86,7 @@ const sdkConfig = new Configuration({
 });
 
 const sdkAuthApi = new AuthApi(sdkConfig, apiBasePath, apiClient);
+const sdkLogsApi = new LogsApi(sdkConfig, apiBasePath, apiClient);
 
 export const extractApiErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
@@ -83,6 +129,80 @@ export const authApi = {
   },
   resetPassword: async (payload: ResetPasswordRequest): Promise<MessageResponse> => {
     const { data } = await sdkAuthApi.resetPassword(payload);
+    return data;
+  },
+};
+
+export const logsApi = {
+  uploadLogFile: async (file: File): Promise<LogFileSummary> => {
+    const { data } = await sdkLogsApi.uploadLogFile(file);
+    return data;
+  },
+  listLogFiles: async (params: ListLogFilesParams = {}): Promise<LogFileListResponse> => {
+    const { data } = await sdkLogsApi.listLogFiles(
+      params.cursor,
+      params.limit,
+      params.search,
+      params.status,
+      params.fromDate,
+      params.toDate,
+      params.sortBy,
+      params.sortOrder,
+    );
+    return data;
+  },
+  getLogFileById: async (fileId: string): Promise<LogFileSummary> => {
+    const { data } = await sdkLogsApi.getLogFileById(fileId);
+    return data;
+  },
+  deleteLogFile: async (fileId: string): Promise<MessageResponse> => {
+    const { data } = await sdkLogsApi.deleteLogFile(fileId);
+    return data;
+  },
+  listAllLogEntries: async (params: ListLogEntriesParams = {}): Promise<LogEntryListResponse> => {
+    const { data } = await sdkLogsApi.listAllLogEntries(
+      params.cursor,
+      params.limit,
+      params.fileId,
+      params.search,
+      params.severity,
+      params.isMalformed,
+      params.logger,
+      params.fingerprint,
+      params.fromDate,
+      params.toDate,
+      params.sortBy,
+      params.sortOrder,
+    );
+    return data;
+  },
+  listLogFileEntries: async (
+    fileId: string,
+    params: Omit<ListLogEntriesParams, 'fileId'> = {},
+  ): Promise<LogEntryListResponse> => {
+    const { data } = await sdkLogsApi.listLogFileEntries(
+      fileId,
+      params.cursor,
+      params.limit,
+      params.search,
+      params.severity,
+      params.isMalformed,
+      params.logger,
+      params.fingerprint,
+      params.fromDate,
+      params.toDate,
+      params.sortBy,
+      params.sortOrder,
+    );
+    return data;
+  },
+  listLogEntryLoggers: async (params: ListLogEntryLoggersParams = {}): Promise<LoggersResponse> => {
+    const { data } = await sdkLogsApi.listLogEntryLoggers(
+      params.fileId,
+      params.search,
+      params.page,
+      params.limit,
+    );
     return data;
   },
 };

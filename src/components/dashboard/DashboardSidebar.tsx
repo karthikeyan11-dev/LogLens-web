@@ -1,0 +1,128 @@
+import { FileText, LayoutGrid, ScrollText, Terminal, X } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { Link } from 'react-router-dom';
+
+import type { UserProfile } from '@/api/sdk';
+import { AppButton } from '@/components/common/AppButton';
+import { SidebarProfileCard } from '@/components/dashboard/SidebarProfileCard';
+import { DASHBOARD_COPY } from '@/constants/dashboard';
+import { APP_ROUTES } from '@/constants/routes';
+
+export type DashboardSidebarProps = {
+  readonly currentPath: string;
+  readonly user: UserProfile | null;
+  readonly filesCount?: number | undefined;
+  readonly onNavigate?: () => void;
+  readonly onSignOut: () => void;
+  readonly showCloseButton?: boolean;
+  readonly onClose?: () => void;
+};
+
+export function DashboardSidebar({
+  currentPath,
+  user,
+  filesCount,
+  onNavigate,
+  onSignOut,
+  showCloseButton = false,
+  onClose,
+}: DashboardSidebarProps): ReactElement {
+  const isOverviewActive = currentPath === APP_ROUTES.dashboard;
+  const isFilesActive = currentPath.startsWith(APP_ROUTES.dashboardFiles);
+  const isEntriesActive = currentPath === APP_ROUTES.dashboardEntries;
+
+  const navLinkClass = (active: boolean): string =>
+    active
+      ? 'bg-surface-elevated border-hairline text-ink flex items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium'
+      : 'text-ink-muted hover:text-ink hover:bg-surface-elevated/60 flex items-center justify-between rounded-lg border border-transparent px-3 py-2 text-sm font-medium';
+
+  return (
+    <aside className="bg-surface border-hairline flex h-full w-64 flex-col justify-between border-r px-3.5 py-4">
+      <div className="space-y-5">
+        <div className="flex items-center justify-between px-1">
+          <Link
+            to={APP_ROUTES.dashboard}
+            onClick={onNavigate}
+            className="flex items-center gap-2.5"
+          >
+            <span className="bg-brand text-brand-ink flex h-7 w-7 items-center justify-center rounded-lg">
+              <Terminal className="h-4 w-4" />
+            </span>
+            <span className="text-ink text-base font-bold tracking-tight">
+              {DASHBOARD_COPY.brandName}
+            </span>
+          </Link>
+
+          {showCloseButton && onClose ? (
+            <AppButton
+              variant="icon"
+              ariaLabel={DASHBOARD_COPY.topBar.closeMenuAria}
+              onClick={onClose}
+              className="text-ink-muted hover:text-ink p-1 lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </AppButton>
+          ) : null}
+        </div>
+
+        <div className="border-hairline bg-surface-elevated rounded-xl border px-3 py-2.5">
+          <p className="text-ink truncate text-xs font-semibold">{DASHBOARD_COPY.workspaceName}</p>
+          <p className="text-ink-subtle mt-0.5 text-[10px] font-semibold tracking-wider uppercase">
+            {DASHBOARD_COPY.workspaceEnvironment}
+          </p>
+        </div>
+
+        <nav className="space-y-5">
+          <div className="space-y-1.5">
+            <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
+              {DASHBOARD_COPY.navGroups.overview}
+            </p>
+            <Link
+              to={APP_ROUTES.dashboard}
+              onClick={onNavigate}
+              className={navLinkClass(isOverviewActive)}
+            >
+              <span className="flex items-center gap-2.5">
+                <LayoutGrid className="h-4 w-4" />
+                <span>{DASHBOARD_COPY.navItems.overview}</span>
+              </span>
+            </Link>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
+              {DASHBOARD_COPY.navGroups.logs}
+            </p>
+            <Link
+              to={APP_ROUTES.dashboardFiles}
+              onClick={onNavigate}
+              className={navLinkClass(isFilesActive)}
+            >
+              <span className="flex items-center gap-2.5">
+                <FileText className="h-4 w-4" />
+                <span>{DASHBOARD_COPY.navItems.files}</span>
+              </span>
+              {typeof filesCount === 'number' ? (
+                <span className="text-ink-subtle text-xs tabular-nums">{filesCount}</span>
+              ) : null}
+            </Link>
+            <Link
+              to={APP_ROUTES.dashboardEntries}
+              onClick={onNavigate}
+              className={navLinkClass(isEntriesActive)}
+            >
+              <span className="flex items-center gap-2.5">
+                <ScrollText className="h-4 w-4" />
+                <span>{DASHBOARD_COPY.navItems.entries}</span>
+              </span>
+            </Link>
+          </div>
+        </nav>
+      </div>
+
+      <div className="pt-4">
+        <SidebarProfileCard user={user} onSignOut={onSignOut} />
+      </div>
+    </aside>
+  );
+}

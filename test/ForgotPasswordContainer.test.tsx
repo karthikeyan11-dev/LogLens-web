@@ -144,4 +144,41 @@ describe('ForgotPasswordContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.backToSignInLabel }));
     expect(mockNavigate).toHaveBeenCalledWith(APP_ROUTES.login);
   });
+
+  it('guards against missing reset token on password reset submit', async () => {
+    jest.spyOn(authApi, 'checkEmail').mockResolvedValueOnce({ message: 'Exists' });
+    jest.spyOn(authApi, 'requestPasswordReset').mockResolvedValueOnce({ message: 'Sent' });
+    jest.spyOn(authApi, 'verifyOtp').mockResolvedValueOnce({ message: 'Verified', resetToken: '' });
+
+    renderWithProviders(<ForgotPasswordContainer />);
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.emailPlaceholder), {
+      target: { value: 'dev@loglens.dev' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.sendOtpLabel }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder)).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.verifyOtpLabel }));
+    await waitFor(() => {
+      expect(
+        screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.newPasswordPlaceholder),
+      ).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.newPasswordPlaceholder), {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.confirmPasswordPlaceholder), {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resetSubmitLabel }));
+    expect(screen.getAllByRole('alert')[0]?.textContent).toBe(
+      AUTH_VALIDATION_ERRORS.missingResetToken,
+    );
+  });
 });
