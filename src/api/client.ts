@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import {
   AuthApi,
@@ -24,8 +24,10 @@ import {
   type LogFileSummary,
   type LoggersResponse,
   type LoginRequest,
+  type LogoutRequest,
   LogsApi,
   type MessageResponse,
+  type RefreshTokenRequest,
   type RegisterRequest,
   type ResetPasswordRequest,
   type UserProfile,
@@ -81,6 +83,23 @@ export type CsvExportDownload = {
   readonly filename: string;
 };
 
+type CustomAxiosRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
+
+export const ACCESS_TOKEN_REFRESHED_EVENT = 'auth:access-token-refreshed';
+export const AUTH_SESSION_EXPIRED_EVENT = 'auth:session-expired';
+
+const PUBLIC_AUTH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/check-email',
+  '/auth/forgot-password',
+  '/auth/verify-otp',
+  '/auth/reset-password',
+  '/auth/refresh',
+];
+
 const apiBasePath = `${env.apiBaseUrl}/api`;
 
 export const apiClient = axios.create({
@@ -97,6 +116,105 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+let isRefreshing = false;
+let pendingRequests: {
+  resolve: (token: string) => void;
+  reject: (error: Error) => void;
+}[] = [];
+
+const clearStoredSessionAndNotify = (): void => {
+  localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+  localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+  window.dispatchEvent(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT));
+};
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as CustomAxiosRequestConfig | undefined;
+
+    if (error.response?.status === 401) {
+      const isPublicAuthEndpoint = PUBLIC_AUTH_PATHS.some((path) =>
+        originalRequest?.url?.includes(path),
+      );
+
+      if (isPublicAuthEndpoint) {
+        return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      }
+
+      if (originalRequest && !originalRequest._retry) {
+        originalRequest._retry = true;
+        const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+
+        if (refreshToken) {
+          if (isRefreshing) {
+            return new Promise((resolve, reject) => {
+              pendingRequests.push({
+                resolve: (token: string) => {
+                  originalRequest.headers.Authorization = `Bearer ${token}`;
+                  resolve(apiClient(originalRequest));
+                },
+                reject,
+              });
+            });
+          }
+
+          isRefreshing = true;
+          try {
+            const response = await axios.post<AuthResponse>(`${apiBasePath}/auth/refresh`, {
+              refreshToken,
+            });
+            const { token: newAccessToken, refreshToken: newRefreshToken } = response.data;
+
+            localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, newAccessToken);
+            localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, newRefreshToken);
+            window.dispatchEvent(
+              new CustomEvent(ACCESS_TOKEN_REFRESHED_EVENT, { detail: newAccessToken }),
+            );
+
+            isRefreshing = false;
+            pendingRequests.forEach(({ resolve }) => {
+              resolve(newAccessToken);
+            });
+            pendingRequests = [];
+
+            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+            return await apiClient(originalRequest);
+          } catch (refreshError) {
+            isRefreshing = false;
+            const queued = pendingRequests;
+            pendingRequests = [];
+
+            const refreshStatus = axios.isAxiosError(refreshError)
+              ? refreshError.response?.status
+              : undefined;
+            const isTerminalAuthError = refreshStatus === 401 || refreshStatus === 403;
+
+            if (!isTerminalAuthError) {
+              const retryableError =
+                refreshError instanceof Error ? refreshError : new Error('Token refresh failed');
+              queued.forEach(({ reject }) => {
+                reject(retryableError);
+              });
+              return Promise.reject(retryableError);
+            }
+
+            const unauthorizedError = new Error('Unauthorized');
+            queued.forEach(({ reject }) => {
+              reject(unauthorizedError);
+            });
+          }
+        }
+      }
+
+      clearStoredSessionAndNotify();
+      return Promise.reject(new Error('Unauthorized'));
+    }
+
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+  },
+);
 
 const sdkConfig = new Configuration({
   basePath: apiBasePath,
@@ -146,6 +264,14 @@ export const authApi = {
   },
   resetPassword: async (payload: ResetPasswordRequest): Promise<MessageResponse> => {
     const { data } = await sdkAuthApi.resetPassword(payload);
+    return data;
+  },
+  refreshToken: async (payload: RefreshTokenRequest): Promise<AuthResponse> => {
+    const { data } = await sdkAuthApi.refreshToken(payload);
+    return data;
+  },
+  logout: async (payload?: LogoutRequest): Promise<MessageResponse> => {
+    const { data } = await sdkAuthApi.logoutUser(payload);
     return data;
   },
 };

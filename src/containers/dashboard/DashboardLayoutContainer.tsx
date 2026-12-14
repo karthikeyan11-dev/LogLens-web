@@ -4,9 +4,11 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { DashboardLayoutView } from '@/components/dashboard/DashboardLayoutView';
 import { DASHBOARD_COPY } from '@/constants/dashboard';
 import { APP_ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { TOAST_MESSAGES } from '@/constants/toast';
 import { LogUploadModalContainer } from '@/containers/logUpload/LogUploadModalContainer';
 import { useAuth } from '@/hooks/useAuth';
+import { useLogoutMutation } from '@/hooks/useAuthMutations';
 import { useLogFilesQuery } from '@/hooks/useLogQueries';
 import { useToast } from '@/hooks/useToast';
 
@@ -29,6 +31,7 @@ export function DashboardLayoutContainer(): ReactElement {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
 
+  const logoutMutation = useLogoutMutation();
   const filesQuery = useLogFilesQuery({ limit: 50 });
 
   const headerMeta: HeaderMeta = useMemo(() => {
@@ -79,11 +82,15 @@ export function DashboardLayoutContainer(): ReactElement {
   }, []);
 
   const handleConfirmSignOut = useCallback(() => {
+    const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
     setIsSignOutDialogOpen(false);
+    if (refreshToken) {
+      logoutMutation.mutate({ refreshToken });
+    }
     clearSession();
     showSuccess(TOAST_MESSAGES.signedOutSuccess);
     void navigate(APP_ROUTES.login);
-  }, [clearSession, navigate, showSuccess]);
+  }, [clearSession, logoutMutation, navigate, showSuccess]);
 
   const handleOpenUpload = useCallback(() => {
     setUploadOpen(true);
