@@ -9,6 +9,7 @@ import {
   LogFileSummaryProcessingStatusEnum,
 } from '@/api/sdk';
 import {
+  DATE_RANGE_COPY,
   ERROR_GROUPS_DEFAULT_LIMIT,
   LOG_ENTRIES_COPY,
   PAGINATION_COPY,
@@ -19,6 +20,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { LogEntriesContainer } from '@/containers/logEntries/LogEntriesContainer';
 import * as useLogMutationsModule from '@/hooks/useLogMutations';
 import * as useLogQueriesModule from '@/hooks/useLogQueries';
+import { toDayKey, toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
 jest.mock('@/hooks/useLogQueries');
 jest.mock('@/hooks/useLogMutations');
@@ -29,10 +31,28 @@ describe('LogEntriesContainer', () => {
   const refetchAnalytics = jest.fn();
   const refetchErrorGroups = jest.fn();
   const fetchNextLoggersPage = jest.fn();
+  const fetchNextFilesPage = jest.fn();
   const exportCsvMutate = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValue({
+      data: {
+        pages: [
+          {
+            items: [{ id: 'f1', originalFilename: 'api.log' }],
+            pageInfo: { limit: 15, nextCursor: 'fc-2', hasNextPage: true },
+          },
+          {
+            items: [{ id: 'f1', originalFilename: 'api.log' }],
+            pageInfo: { limit: 15, nextCursor: null, hasNextPage: false },
+          },
+        ],
+      },
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextFilesPage,
+    } as never);
     jest.mocked(useLogMutationsModule.useExportLogFileCsvMutation).mockReturnValue({
       isPending: false,
       mutate: exportCsvMutate,
@@ -262,6 +282,42 @@ describe('LogEntriesContainer', () => {
       }),
     );
 
+    // Searchable File dropdown filter, debounced search, and infinite scroll load more
+    fireEvent.click(screen.getByRole('button', { name: LOG_ENTRIES_COPY.fileFilterAria }));
+    const fileSearchInput = screen.getByPlaceholderText(LOG_ENTRIES_COPY.fileSearchPlaceholder);
+    jest.useFakeTimers();
+    fireEvent.change(fileSearchInput, { target: { value: 'api' } });
+    act(() => {
+      jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    jest.useRealTimers();
+    expect(useLogQueriesModule.useInfiniteLogFilesQuery).toHaveBeenLastCalledWith('api', true);
+    fireEvent.click(screen.getByRole('option', { name: 'api.log' }));
+    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+      undefined,
+      expect.objectContaining({ fileId: 'f1' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: LOG_ENTRIES_COPY.fileFilterAria }));
+    const fileScrollArea = screen.getByRole('listbox').querySelector('.overflow-y-auto');
+    if (fileScrollArea) {
+      fireEvent.scroll(fileScrollArea);
+    }
+    expect(fetchNextFilesPage).toHaveBeenCalled();
+
+    // Date range filter
+    const today = new Date();
+    const todayKey = toDayKey(today);
+    fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.ariaLabel }));
+    fireEvent.click(screen.getByRole('button', { name: todayKey }));
+    fireEvent.click(screen.getByRole('button', { name: todayKey }));
+    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+      undefined,
+      expect.objectContaining({
+        fromDate: toFromDateIso(today),
+        toDate: toToDateIso(today),
+      }),
+    );
+
     // Page-size selector (20 -> 50 -> 100 -> 20)
     fireEvent.click(screen.getByRole('button', { name: PAGINATION_COPY.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: `50 ${PAGINATION_COPY.limitSuffix}` }));
@@ -282,6 +338,14 @@ describe('LogEntriesContainer', () => {
       expect.objectContaining({ limit: 20 }),
     );
 
+    // Fallback label when selectedFileId is not in current fileOptions page
+    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValueOnce({
+      data: undefined,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextFilesPage,
+    } as never);
+    fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.clearAria }));
     fireEvent.click(screen.getByText(LOG_ENTRIES_COPY.clearFiltersLabel));
     expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
@@ -444,6 +508,12 @@ describe('LogEntriesContainer', () => {
     unmount();
 
     // Error states for file summary, analytics, error groups, and entries
+    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValue({
+      data: undefined,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextFilesPage,
+    } as never);
     jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
       isLoading: false,
       isError: true,

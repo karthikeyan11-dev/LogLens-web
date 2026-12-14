@@ -18,10 +18,12 @@ import {
 } from '@/constants/logs';
 import { buildFileDetailRoute } from '@/constants/routes';
 import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
+import { DateRangePickerContainer } from '@/containers/common/DateRangePickerContainer';
 import { useCursorPagination } from '@/hooks/useCursorPagination';
 import { useDebouncedCallback } from '@/hooks/useDebounce';
 import { useDeleteLogFileMutation } from '@/hooks/useLogMutations';
 import { useLogFilesQuery } from '@/hooks/useLogQueries';
+import { toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
 const STATUS_OPTIONS: readonly SelectOption<ListLogFilesStatusEnum | ''>[] = [
   { value: '', label: LOG_FILES_COPY.statusAllOption },
@@ -54,6 +56,8 @@ export function LogFilesContainer(): ReactElement {
   const [sortOrder, setSortOrder] = useState<ListLogFilesSortOrderEnum>(
     ListLogFilesSortOrderEnum.Desc,
   );
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
   const [fileToDelete, setFileToDelete] = useState<LogFileSummary | null>(null);
 
   const {
@@ -74,10 +78,12 @@ export function LogFilesContainer(): ReactElement {
       cursor: currentCursor,
       search: debouncedSearch.trim() || undefined,
       status: status || undefined,
+      fromDate: startDate ? toFromDateIso(startDate) : undefined,
+      toDate: endDate ? toToDateIso(endDate) : undefined,
       sortBy,
       sortOrder,
     }),
-    [currentCursor, debouncedSearch, sortBy, sortOrder, status],
+    [currentCursor, debouncedSearch, endDate, sortBy, sortOrder, startDate, status],
   );
 
   const filesQuery = useLogFilesQuery(queryParams);
@@ -127,6 +133,15 @@ export function LogFilesContainer(): ReactElement {
     [resetPagination],
   );
 
+  const handleDateRangeChange = useCallback(
+    (nextStart: Date | null, nextEnd: Date | null) => {
+      setStartDate(nextStart);
+      setEndDate(nextEnd);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
   const handleInspectFile = useCallback(
     (fileId: string) => {
       void navigate(buildFileDetailRoute(fileId));
@@ -170,6 +185,11 @@ export function LogFilesContainer(): ReactElement {
         options={SORT_ORDER_OPTIONS}
         ariaLabel={LOG_FILES_COPY.orderLabels[sortOrder]}
         onChange={handleSortOrderChange}
+      />
+      <DateRangePickerContainer
+        startDate={startDate}
+        endDate={endDate}
+        onChange={handleDateRangeChange}
       />
     </>
   );

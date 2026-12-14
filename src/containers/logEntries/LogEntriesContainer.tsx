@@ -23,6 +23,7 @@ import {
 } from '@/constants/logs';
 import { APP_ROUTES } from '@/constants/routes';
 import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
+import { DateRangePickerContainer } from '@/containers/common/DateRangePickerContainer';
 import { useCursorPagination } from '@/hooks/useCursorPagination';
 import { useDebouncedCallback } from '@/hooks/useDebounce';
 import { useExportLogFileCsvMutation } from '@/hooks/useLogMutations';
@@ -30,9 +31,11 @@ import {
   useFileAnalyticsQuery,
   useFileErrorGroupsQuery,
   useInfiniteLogEntryLoggersQuery,
+  useInfiniteLogFilesQuery,
   useLogEntriesQuery,
   useLogFileQuery,
 } from '@/hooks/useLogQueries';
+import { toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
 const SEVERITY_OPTIONS: readonly SelectOption<ListAllLogEntriesSeverityEnum | ''>[] = [
   { value: '', label: LOG_ENTRIES_COPY.severityAllOption },
@@ -95,6 +98,11 @@ export function LogEntriesContainer(): ReactElement {
   const [logger, setLogger] = useState('');
   const [loggerSearch, setLoggerSearch] = useState('');
   const [debouncedLoggerSearch, setDebouncedLoggerSearch] = useState('');
+  const [selectedFileId, setSelectedFileId] = useState('');
+  const [fileSearch, setFileSearch] = useState('');
+  const [debouncedFileSearch, setDebouncedFileSearch] = useState('');
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
   const [severity, setSeverity] = useState<ListAllLogEntriesSeverityEnum | ''>('');
   const [malformedFilter, setMalformedFilter] = useState<MalformedFilterValue>('all');
   const [sortBy, setSortBy] = useState<ListAllLogEntriesSortByEnum>(defaultSortBy);
@@ -130,10 +138,13 @@ export function LogEntriesContainer(): ReactElement {
     return {
       limit,
       cursor: currentCursor,
+      fileId: fileId ? undefined : selectedFileId || undefined,
       search: debouncedSearch.trim() || undefined,
       logger: logger.trim() || undefined,
       severity: severity || undefined,
       fingerprint: fingerprint ?? undefined,
+      fromDate: startDate ? toFromDateIso(startDate) : undefined,
+      toDate: endDate ? toToDateIso(endDate) : undefined,
       isMalformed,
       sortBy,
       sortOrder,
@@ -141,17 +152,22 @@ export function LogEntriesContainer(): ReactElement {
   }, [
     currentCursor,
     debouncedSearch,
+    endDate,
+    fileId,
     fingerprint,
     limit,
     logger,
     malformedFilter,
+    selectedFileId,
     severity,
     sortBy,
     sortOrder,
+    startDate,
   ]);
 
   const entriesQuery = useLogEntriesQuery(fileId, queryParams);
   const loggersQuery = useInfiniteLogEntryLoggersQuery(fileId, debouncedLoggerSearch);
+  const filesFilterQuery = useInfiniteLogFilesQuery(debouncedFileSearch, !fileId);
 
   const applyDebouncedSearch = useDebouncedCallback((value: string) => {
     setDebouncedSearch(value);
@@ -161,6 +177,37 @@ export function LogEntriesContainer(): ReactElement {
   const applyDebouncedLoggerSearch = useDebouncedCallback((value: string) => {
     setDebouncedLoggerSearch(value);
   }, SEARCH_DEBOUNCE_MS);
+
+  const applyDebouncedFileSearch = useDebouncedCallback((value: string) => {
+    setDebouncedFileSearch(value);
+  }, SEARCH_DEBOUNCE_MS);
+
+  const fileOptions = useMemo<readonly SelectOption[]>(() => {
+    const seenIds = new Set<string>();
+    const items: SelectOption[] = [];
+    for (const page of filesFilterQuery.data?.pages ?? []) {
+      for (const file of page.items) {
+        if (!seenIds.has(file.id)) {
+          seenIds.add(file.id);
+          items.push({ value: file.id, label: file.originalFilename });
+        }
+      }
+    }
+    if (debouncedFileSearch.trim()) {
+      return items;
+    }
+    return [{ value: '', label: LOG_ENTRIES_COPY.allFilesOption }, ...items];
+  }, [debouncedFileSearch, filesFilterQuery.data?.pages]);
+
+  const selectedFileLabel = useMemo(() => {
+    if (!selectedFileId) {
+      return LOG_ENTRIES_COPY.allFilesOption;
+    }
+    return (
+      fileOptions.find((option) => option.value === selectedFileId)?.label ??
+      LOG_ENTRIES_COPY.allFilesOption
+    );
+  }, [fileOptions, selectedFileId]);
 
   const loggerOptions = useMemo<readonly SelectOption[]>(() => {
     const uniqueLoggers = new Set<string>();
@@ -202,6 +249,31 @@ export function LogEntriesContainer(): ReactElement {
   const handleLoggerChange = useCallback(
     (value: string) => {
       setLogger(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleFileSearchChange = useCallback(
+    (value: string) => {
+      setFileSearch(value);
+      applyDebouncedFileSearch(value);
+    },
+    [applyDebouncedFileSearch],
+  );
+
+  const handleFileChange = useCallback(
+    (value: string) => {
+      setSelectedFileId(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleDateRangeChange = useCallback(
+    (nextStart: Date | null, nextEnd: Date | null) => {
+      setStartDate(nextStart);
+      setEndDate(nextEnd);
       resetPagination();
     },
     [resetPagination],
@@ -253,6 +325,11 @@ export function LogEntriesContainer(): ReactElement {
     setLogger('');
     setLoggerSearch('');
     setDebouncedLoggerSearch('');
+    setSelectedFileId('');
+    setFileSearch('');
+    setDebouncedFileSearch('');
+    setStartDate(null);
+    setEndDate(null);
     setSeverity('');
     setMalformedFilter('all');
     setFingerprint(null);
@@ -312,8 +389,30 @@ export function LogEntriesContainer(): ReactElement {
     void loggersQuery.fetchNextPage();
   }, [loggersQuery]);
 
+  const handleLoadMoreFiles = useCallback(() => {
+    void filesFilterQuery.fetchNextPage();
+  }, [filesFilterQuery]);
+
   const filtersSlot = (
     <>
+      {!fileId ? (
+        <AppSelectContainer
+          value={selectedFileId}
+          options={fileOptions}
+          ariaLabel={LOG_ENTRIES_COPY.fileFilterAria}
+          selectedLabelOverride={selectedFileLabel}
+          searchable
+          searchValue={fileSearch}
+          searchPlaceholder={LOG_ENTRIES_COPY.fileSearchPlaceholder}
+          emptySearchLabel={LOG_ENTRIES_COPY.fileEmptySearchLabel}
+          hasMore={filesFilterQuery.hasNextPage}
+          isLoadingMore={filesFilterQuery.isFetchingNextPage}
+          loadingMoreLabel={LOG_ENTRIES_COPY.fileLoadingMoreLabel}
+          onChange={handleFileChange}
+          onSearchChange={handleFileSearchChange}
+          onLoadMore={handleLoadMoreFiles}
+        />
+      ) : null}
       <AppSelectContainer
         value={logger}
         options={loggerOptions}
@@ -353,6 +452,11 @@ export function LogEntriesContainer(): ReactElement {
         options={SORT_ORDER_OPTIONS}
         ariaLabel={LOG_ENTRIES_COPY.orderLabels[sortOrder]}
         onChange={handleSortOrderChange}
+      />
+      <DateRangePickerContainer
+        startDate={startDate}
+        endDate={endDate}
+        onChange={handleDateRangeChange}
       />
     </>
   );
