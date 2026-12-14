@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
-export type AppButtonVariant = 'primary' | 'dark' | 'outline' | 'link' | 'icon';
+export type AppButtonVariant =
+  'primary' | 'dark' | 'surface' | 'danger' | 'outline' | 'link' | 'icon';
 export type AppButtonSize = 'sm' | 'md' | 'lg';
 
 export type AppButtonProps = {
@@ -19,12 +20,16 @@ export type AppButtonProps = {
 
 const VARIANT_CLASSES: Record<AppButtonVariant, string> = {
   primary:
-    'bg-brand text-brand-ink hover:bg-brand-hover rounded-md font-semibold transition-colors disabled:opacity-60',
-  dark: 'bg-canvas text-ink hover:bg-brand hover:text-brand-ink rounded-md font-semibold transition-colors disabled:opacity-60',
+    'bg-brand text-brand-ink hover:bg-brand-hover rounded-lg font-semibold disabled:opacity-60',
+  dark: 'bg-canvas text-ink hover:bg-brand hover:text-brand-ink rounded-lg font-semibold disabled:opacity-60',
+  surface:
+    'border border-hairline bg-surface-elevated text-ink hover:bg-surface rounded-lg font-medium disabled:opacity-60',
+  danger:
+    'border border-badge-danger/40 bg-badge-danger-surface text-badge-danger hover:bg-badge-danger hover:text-brand-ink rounded-lg font-semibold disabled:opacity-60',
   outline:
-    'border border-light-hairline bg-light-canvas text-light-ink hover:bg-light-surface rounded-md font-semibold transition-colors disabled:opacity-60',
-  link: 'text-light-ink font-semibold underline underline-offset-4 transition-colors disabled:opacity-60',
-  icon: 'text-light-ink-muted hover:text-light-ink transition-colors disabled:opacity-60',
+    'border border-light-hairline bg-light-canvas text-light-ink hover:bg-light-surface rounded-md font-semibold disabled:opacity-60',
+  link: 'text-light-ink font-semibold underline underline-offset-4 disabled:opacity-60',
+  icon: 'text-light-ink-muted hover:text-light-ink disabled:opacity-60',
 };
 
 const SIZE_CLASSES: Record<AppButtonSize, string> = {

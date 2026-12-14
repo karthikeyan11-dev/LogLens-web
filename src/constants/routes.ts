@@ -5,4 +5,9 @@ export const APP_ROUTES = {
   forgotPassword: '/forgot-password',
   verifyOtp: '/verify-otp',
   dashboard: '/dashboard',
+  dashboardFiles: '/dashboard/files',
+  dashboardEntries: '/dashboard/entries',
+  dashboardFileDetail: '/dashboard/files/:fileId',
 } as const;
+
+export const buildFileDetailRoute = (fileId: string): string => `/dashboard/files/${fileId}`;

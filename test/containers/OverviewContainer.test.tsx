@@ -1,0 +1,133 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+
+import { LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
+import { DASHBOARD_COPY } from '@/constants/dashboard';
+import { APP_ROUTES } from '@/constants/routes';
+import { OverviewContainer } from '@/containers/dashboard/OverviewContainer';
+import * as useLogQueriesModule from '@/hooks/useLogQueries';
+
+jest.mock('@/hooks/useLogQueries');
+
+const mockOutletContext = { openUploadModal: jest.fn() };
+
+function OutletWrapper() {
+  return <Outlet context={mockOutletContext} />;
+}
+
+describe('OverviewContainer', () => {
+  it('computes real metrics from uploaded files, handles error retry, and navigates', () => {
+    const refetch = jest.fn();
+    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch,
+      data: {
+        items: [
+          {
+            id: 'f1',
+            originalFilename: 'api.log',
+            mimeType: 'text/plain',
+            fileSizeBytes: 2048,
+            processingStatus: LogFileSummaryProcessingStatusEnum.Completed,
+            processingError: null,
+            totalLineCount: 100,
+            parsedEntryCount: 98,
+            malformedLineCount: 2,
+            severityCounts: {
+              fatal: 1,
+              error: 4,
+              warn: 5,
+              info: 88,
+              debug: 0,
+              trace: 0,
+              unknown: 0,
+            },
+            earliestTimestamp: null,
+            latestTimestamp: null,
+            processedAt: '2026-12-13T10:01:00Z',
+            createdAt: '2026-12-13T10:00:00Z',
+          },
+          {
+            id: 'f2',
+            originalFilename: 'worker.log',
+            mimeType: 'text/plain',
+            fileSizeBytes: 512,
+            processingStatus: LogFileSummaryProcessingStatusEnum.Processing,
+            processingError: null,
+            totalLineCount: 0,
+            parsedEntryCount: 0,
+            malformedLineCount: 0,
+            severityCounts: {
+              fatal: 0,
+              error: 0,
+              warn: 0,
+              info: 0,
+              debug: 0,
+              trace: 0,
+              unknown: 0,
+            },
+            earliestTimestamp: null,
+            latestTimestamp: null,
+            processedAt: null,
+            createdAt: '2026-12-13T10:02:00Z',
+          },
+        ],
+        pageInfo: { limit: 20, nextCursor: null, hasNextPage: false },
+      },
+    } as never);
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboard]}>
+        <Routes>
+          <Route element={<OutletWrapper />}>
+            <Route path={APP_ROUTES.dashboard} element={<OverviewContainer />} />
+          </Route>
+          <Route path={APP_ROUTES.dashboardFileDetail} element={<div>File Detail</div>} />
+          <Route path={APP_ROUTES.dashboardFiles} element={<div>All Files</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(DASHBOARD_COPY.overview.metrics.totalFilesLabel)).toBeTruthy();
+    expect(screen.getByText('98')).toBeTruthy();
+    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.getByText('api.log')).toBeTruthy();
+
+    const inspectButtons = screen.getAllByText('Inspect');
+    expect(inspectButtons.length).toBeGreaterThan(0);
+    if (inspectButtons[0]) {
+      fireEvent.click(inspectButtons[0]);
+    }
+    expect(screen.getByText('File Detail')).toBeTruthy();
+    unmount();
+
+    // Test View all files navigation and error retry state
+    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error('Overview load failed'),
+      refetch,
+      data: undefined,
+    } as never);
+
+    render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboard]}>
+        <Routes>
+          <Route element={<OutletWrapper />}>
+            <Route path={APP_ROUTES.dashboard} element={<OverviewContainer />} />
+          </Route>
+          <Route path={APP_ROUTES.dashboardFiles} element={<div>All Files</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Overview load failed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText(DASHBOARD_COPY.overview.viewAllFiles));
+    expect(screen.getByText('All Files')).toBeTruthy();
+  });
+});

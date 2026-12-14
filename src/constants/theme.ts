@@ -2,6 +2,7 @@ export type AppTheme = {
   readonly colors: {
     readonly canvas: string;
     readonly surface: string;
+    readonly surfaceElevated: string;
     readonly ink: string;
     readonly inkMuted: string;
     readonly inkSubtle: string;
@@ -28,6 +29,7 @@ export const APP_THEME: AppTheme = {
   colors: {
     canvas: 'var(--color-bg-canvas)',
     surface: 'var(--color-bg-surface)',
+    surfaceElevated: 'var(--color-bg-surface-elevated)',
     ink: 'var(--color-text-primary)',
     inkMuted: 'var(--color-text-secondary)',
     inkSubtle: 'var(--color-text-muted)',

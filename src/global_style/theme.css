@@ -4,14 +4,27 @@
   /* Dark matte canvas & orange brand tokens */
   --color-bg-canvas: #09090b;
   --color-bg-surface: #111114;
+  --color-bg-surface-elevated: #18181c;
   --color-text-primary: #f4f4f5;
   --color-text-secondary: #a1a1aa;
   --color-text-muted: #71717a;
   --color-accent: #ea580c;
   --color-accent-hover: #f97316;
   --color-accent-muted: #fb923c;
-  --color-accent-ink: #09090b;
-  --color-border-subtle: #27272a;
+  --color-accent-ink: #ffffff;
+  --color-border-subtle: #242428;
+
+  /* Semantic badge tokens (dark matte) */
+  --color-badge-warn: #f59e0b;
+  --color-badge-warn-bg: #271b07;
+  --color-badge-info: #38bdf8;
+  --color-badge-info-bg: #0c1f2c;
+  --color-badge-success: #22c55e;
+  --color-badge-success-bg: #0a2414;
+  --color-badge-danger: #ef4444;
+  --color-badge-danger-bg: #2a0d0d;
+  --color-badge-neutral: #a1a1aa;
+  --color-badge-neutral-bg: #1c1c21;
 
   /* Light panel tokens (auth right panel) */
   --color-light-bg: #ffffff;
@@ -35,6 +48,7 @@
 @theme {
   --color-canvas: var(--color-bg-canvas);
   --color-surface: var(--color-bg-surface);
+  --color-surface-elevated: var(--color-bg-surface-elevated);
   --color-ink: var(--color-text-primary);
   --color-ink-muted: var(--color-text-secondary);
   --color-ink-subtle: var(--color-text-muted);
@@ -43,6 +57,17 @@
   --color-brand-muted: var(--color-accent-muted);
   --color-brand-ink: var(--color-accent-ink);
   --color-hairline: var(--color-border-subtle);
+
+  --color-badge-warn: var(--color-badge-warn);
+  --color-badge-warn-surface: var(--color-badge-warn-bg);
+  --color-badge-info: var(--color-badge-info);
+  --color-badge-info-surface: var(--color-badge-info-bg);
+  --color-badge-success: var(--color-badge-success);
+  --color-badge-success-surface: var(--color-badge-success-bg);
+  --color-badge-danger: var(--color-badge-danger);
+  --color-badge-danger-surface: var(--color-badge-danger-bg);
+  --color-badge-neutral: var(--color-badge-neutral);
+  --color-badge-neutral-surface: var(--color-badge-neutral-bg);
 
   --color-light-canvas: var(--color-light-bg);
   --color-light-surface: var(--color-light-surface);
@@ -57,4 +82,27 @@
 
   --font-body: var(--font-family-sans);
   --font-code: var(--font-family-mono);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-subtle) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-subtle);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-muted);
 }

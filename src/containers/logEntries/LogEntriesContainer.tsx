@@ -1,0 +1,346 @@
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+
+import { extractApiErrorMessage } from '@/api/client';
+import {
+  ListAllLogEntriesLimitEnum,
+  ListAllLogEntriesSeverityEnum,
+  ListAllLogEntriesSortByEnum,
+  ListAllLogEntriesSortOrderEnum,
+  type LogEntry,
+} from '@/api/sdk';
+import type { SelectOption } from '@/components/common/AppSelectView';
+import type { MalformedFilterValue } from '@/components/logEntries/LogEntriesFilterBar';
+import { LogEntriesView } from '@/components/logEntries/LogEntriesView';
+import {
+  LOG_ENTRIES_COPY,
+  LOG_ENTRIES_DEFAULT_LIMIT,
+  LOG_ENTRIES_LIMIT_VALUES,
+  PAGINATION_COPY,
+  SEARCH_DEBOUNCE_MS,
+  SEVERITY_LABELS,
+} from '@/constants/logs';
+import { APP_ROUTES } from '@/constants/routes';
+import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
+import { useCursorPagination } from '@/hooks/useCursorPagination';
+import { useDebouncedCallback } from '@/hooks/useDebounce';
+import {
+  useInfiniteLogEntryLoggersQuery,
+  useLogEntriesQuery,
+  useLogFileQuery,
+} from '@/hooks/useLogQueries';
+
+const SEVERITY_OPTIONS: readonly SelectOption<ListAllLogEntriesSeverityEnum | ''>[] = [
+  { value: '', label: LOG_ENTRIES_COPY.severityAllOption },
+  ...Object.values(ListAllLogEntriesSeverityEnum).map((item) => ({
+    value: item,
+    label: SEVERITY_LABELS[item],
+  })),
+];
+
+const MALFORMED_OPTIONS: readonly SelectOption<MalformedFilterValue>[] = [
+  { value: 'all', label: LOG_ENTRIES_COPY.malformedAllOption },
+  { value: 'valid', label: LOG_ENTRIES_COPY.validOnlyOption },
+  { value: 'malformed', label: LOG_ENTRIES_COPY.malformedOnlyOption },
+];
+
+const SORT_BY_OPTIONS: readonly SelectOption<ListAllLogEntriesSortByEnum>[] = Object.values(
+  ListAllLogEntriesSortByEnum,
+).map((field) => ({
+  value: field,
+  label: LOG_ENTRIES_COPY.sortLabels[field],
+}));
+
+const SORT_ORDER_OPTIONS: readonly SelectOption<ListAllLogEntriesSortOrderEnum>[] = Object.values(
+  ListAllLogEntriesSortOrderEnum,
+).map((order) => ({
+  value: order,
+  label: LOG_ENTRIES_COPY.orderLabels[order],
+}));
+
+const LIMIT_OPTIONS: readonly SelectOption[] = LOG_ENTRIES_LIMIT_VALUES.map((limitValue) => ({
+  value: String(limitValue),
+  label: `${String(limitValue)} ${PAGINATION_COPY.limitSuffix}`,
+}));
+
+const parseLimitOption = (rawValue: string): ListAllLogEntriesLimitEnum => {
+  if (rawValue === String(ListAllLogEntriesLimitEnum.NUMBER_100)) {
+    return ListAllLogEntriesLimitEnum.NUMBER_100;
+  }
+  if (rawValue === String(ListAllLogEntriesLimitEnum.NUMBER_50)) {
+    return ListAllLogEntriesLimitEnum.NUMBER_50;
+  }
+  return ListAllLogEntriesLimitEnum.NUMBER_20;
+};
+
+export function LogEntriesContainer(): ReactElement {
+  const { fileId } = useParams<{ fileId: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const initialSearch = searchParams.get('search') ?? '';
+  const defaultSortBy = fileId
+    ? ListAllLogEntriesSortByEnum.LineNumber
+    : ListAllLogEntriesSortByEnum.Timestamp;
+  const defaultSortOrder = fileId
+    ? ListAllLogEntriesSortOrderEnum.Asc
+    : ListAllLogEntriesSortOrderEnum.Desc;
+
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [logger, setLogger] = useState('');
+  const [loggerSearch, setLoggerSearch] = useState('');
+  const [debouncedLoggerSearch, setDebouncedLoggerSearch] = useState('');
+  const [severity, setSeverity] = useState<ListAllLogEntriesSeverityEnum | ''>('');
+  const [malformedFilter, setMalformedFilter] = useState<MalformedFilterValue>('all');
+  const [sortBy, setSortBy] = useState<ListAllLogEntriesSortByEnum>(defaultSortBy);
+  const [sortOrder, setSortOrder] = useState<ListAllLogEntriesSortOrderEnum>(defaultSortOrder);
+  const [limit, setLimit] = useState<ListAllLogEntriesLimitEnum>(LOG_ENTRIES_DEFAULT_LIMIT);
+  const [selectedEntry, setSelectedEntry] = useState<LogEntry | null>(null);
+
+  const {
+    currentPage,
+    currentCursor,
+    knownPages,
+    hasPreviousPage,
+    syncNextCursor,
+    goToPage,
+    goToPrevious,
+    goToNext,
+    reset: resetPagination,
+  } = useCursorPagination();
+
+  const fileQuery = useLogFileQuery(fileId ?? '');
+
+  const queryParams = useMemo(() => {
+    const isMalformed = malformedFilter === 'all' ? undefined : malformedFilter === 'malformed';
+
+    return {
+      limit,
+      cursor: currentCursor,
+      search: debouncedSearch.trim() || undefined,
+      logger: logger.trim() || undefined,
+      severity: severity || undefined,
+      isMalformed,
+      sortBy,
+      sortOrder,
+    };
+  }, [currentCursor, debouncedSearch, limit, logger, malformedFilter, severity, sortBy, sortOrder]);
+
+  const entriesQuery = useLogEntriesQuery(fileId, queryParams);
+  const loggersQuery = useInfiniteLogEntryLoggersQuery(fileId, debouncedLoggerSearch);
+
+  const applyDebouncedSearch = useDebouncedCallback((value: string) => {
+    setDebouncedSearch(value);
+    resetPagination();
+  }, SEARCH_DEBOUNCE_MS);
+
+  const applyDebouncedLoggerSearch = useDebouncedCallback((value: string) => {
+    setDebouncedLoggerSearch(value);
+  }, SEARCH_DEBOUNCE_MS);
+
+  const loggerOptions = useMemo<readonly SelectOption[]>(() => {
+    const uniqueLoggers = new Set<string>();
+    for (const page of loggersQuery.data?.pages ?? []) {
+      for (const item of page.loggers) {
+        uniqueLoggers.add(item);
+      }
+    }
+    const items = Array.from(uniqueLoggers).map((item) => ({ value: item, label: item }));
+    if (debouncedLoggerSearch.trim()) {
+      return items;
+    }
+    return [{ value: '', label: LOG_ENTRIES_COPY.loggerAllOption }, ...items];
+  }, [debouncedLoggerSearch, loggersQuery.data?.pages]);
+
+  useEffect(() => {
+    const pageInfo = entriesQuery.data?.pageInfo;
+    if (pageInfo) {
+      syncNextCursor(pageInfo.nextCursor, pageInfo.hasNextPage);
+    }
+  }, [entriesQuery.data?.pageInfo, syncNextCursor]);
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearch(value);
+      applyDebouncedSearch(value);
+    },
+    [applyDebouncedSearch],
+  );
+
+  const handleLoggerSearchChange = useCallback(
+    (value: string) => {
+      setLoggerSearch(value);
+      applyDebouncedLoggerSearch(value);
+    },
+    [applyDebouncedLoggerSearch],
+  );
+
+  const handleLoggerChange = useCallback(
+    (value: string) => {
+      setLogger(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleSeverityChange = useCallback(
+    (value: ListAllLogEntriesSeverityEnum | '') => {
+      setSeverity(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleMalformedFilterChange = useCallback(
+    (value: MalformedFilterValue) => {
+      setMalformedFilter(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleSortByChange = useCallback(
+    (value: ListAllLogEntriesSortByEnum) => {
+      setSortBy(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleSortOrderChange = useCallback(
+    (value: ListAllLogEntriesSortOrderEnum) => {
+      setSortOrder(value);
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleLimitChange = useCallback(
+    (rawValue: string) => {
+      setLimit(parseLimitOption(rawValue));
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleResetFilters = useCallback(() => {
+    setSearch('');
+    setDebouncedSearch('');
+    setLogger('');
+    setLoggerSearch('');
+    setDebouncedLoggerSearch('');
+    setSeverity('');
+    setMalformedFilter('all');
+    setSortBy(defaultSortBy);
+    setSortOrder(defaultSortOrder);
+    resetPagination();
+  }, [defaultSortBy, defaultSortOrder, resetPagination]);
+
+  const handleBackToFiles = useCallback(() => {
+    void navigate(APP_ROUTES.dashboardFiles);
+  }, [navigate]);
+
+  const handleRetryFile = useCallback(() => {
+    void fileQuery.refetch();
+  }, [fileQuery]);
+
+  const handleRetryEntries = useCallback(() => {
+    void entriesQuery.refetch();
+  }, [entriesQuery]);
+
+  const fileErrorMessage =
+    fileId && fileQuery.isError ? extractApiErrorMessage(fileQuery.error) : null;
+  const errorMessage = entriesQuery.isError ? extractApiErrorMessage(entriesQuery.error) : null;
+
+  const handleLoadMoreLoggers = useCallback(() => {
+    void loggersQuery.fetchNextPage();
+  }, [loggersQuery]);
+
+  const filtersSlot = (
+    <>
+      <AppSelectContainer
+        value={logger}
+        options={loggerOptions}
+        ariaLabel={LOG_ENTRIES_COPY.columns.logger}
+        selectedLabelOverride={logger || LOG_ENTRIES_COPY.loggerAllOption}
+        searchable
+        searchValue={loggerSearch}
+        searchPlaceholder={LOG_ENTRIES_COPY.loggerSearchPlaceholder}
+        emptySearchLabel={LOG_ENTRIES_COPY.loggerEmptySearchLabel}
+        hasMore={loggersQuery.hasNextPage}
+        isLoadingMore={loggersQuery.isFetchingNextPage}
+        loadingMoreLabel={LOG_ENTRIES_COPY.loggerLoadingMoreLabel}
+        onChange={handleLoggerChange}
+        onSearchChange={handleLoggerSearchChange}
+        onLoadMore={handleLoadMoreLoggers}
+      />
+      <AppSelectContainer
+        value={severity}
+        options={SEVERITY_OPTIONS}
+        ariaLabel={LOG_ENTRIES_COPY.columns.severity}
+        onChange={handleSeverityChange}
+      />
+      <AppSelectContainer
+        value={malformedFilter}
+        options={MALFORMED_OPTIONS}
+        ariaLabel={LOG_ENTRIES_COPY.malformedAllOption}
+        onChange={handleMalformedFilterChange}
+      />
+      <AppSelectContainer
+        value={sortBy}
+        options={SORT_BY_OPTIONS}
+        ariaLabel={LOG_ENTRIES_COPY.sortLabels[sortBy]}
+        onChange={handleSortByChange}
+      />
+      <AppSelectContainer
+        value={sortOrder}
+        options={SORT_ORDER_OPTIONS}
+        ariaLabel={LOG_ENTRIES_COPY.orderLabels[sortOrder]}
+        onChange={handleSortOrderChange}
+      />
+    </>
+  );
+
+  const limitSlot = (
+    <AppSelectContainer
+      value={String(limit)}
+      options={LIMIT_OPTIONS}
+      ariaLabel={PAGINATION_COPY.limitAriaLabel}
+      menuPlacement="top"
+      onChange={handleLimitChange}
+    />
+  );
+
+  return (
+    <LogEntriesView
+      fileSummary={fileId ? (fileQuery.data ?? null) : null}
+      isFileLoading={Boolean(fileId && fileQuery.isLoading)}
+      fileErrorMessage={fileErrorMessage}
+      onRetryFile={handleRetryFile}
+      entries={entriesQuery.data?.items ?? []}
+      selectedEntry={selectedEntry}
+      search={search}
+      filtersSlot={filtersSlot}
+      limitSlot={limitSlot}
+      pageNumber={currentPage}
+      knownPages={knownPages}
+      hasPreviousPage={hasPreviousPage}
+      hasNextPage={entriesQuery.data?.pageInfo.hasNextPage ?? false}
+      isLoading={entriesQuery.isLoading}
+      isFetching={entriesQuery.isFetching}
+      errorMessage={errorMessage}
+      onRetryEntries={handleRetryEntries}
+      onSearchChange={handleSearchChange}
+      onResetFilters={handleResetFilters}
+      onSelectPage={goToPage}
+      onPreviousPage={goToPrevious}
+      onNextPage={goToNext}
+      onSelectEntry={setSelectedEntry}
+      onCloseDrawer={() => {
+        setSelectedEntry(null);
+      }}
+      onBackToFiles={handleBackToFiles}
+    />
+  );
+}
