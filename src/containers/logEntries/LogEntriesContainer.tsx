@@ -86,6 +86,10 @@ export function LogEntriesContainer(): ReactElement {
   const navigate = useNavigate();
 
   const initialSearch = searchParams.get('search') ?? '';
+  const initialSeverity =
+    Object.values(ListAllLogEntriesSeverityEnum).find(
+      (value) => value === searchParams.get('severity'),
+    ) ?? '';
   const defaultSortBy = fileId
     ? ListAllLogEntriesSortByEnum.LineNumber
     : ListAllLogEntriesSortByEnum.Timestamp;
@@ -103,7 +107,7 @@ export function LogEntriesContainer(): ReactElement {
   const [debouncedFileSearch, setDebouncedFileSearch] = useState('');
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
-  const [severity, setSeverity] = useState<ListAllLogEntriesSeverityEnum | ''>('');
+  const [severity, setSeverity] = useState<ListAllLogEntriesSeverityEnum | ''>(initialSeverity);
   const [malformedFilter, setMalformedFilter] = useState<MalformedFilterValue>('all');
   const [sortBy, setSortBy] = useState<ListAllLogEntriesSortByEnum>(defaultSortBy);
   const [sortOrder, setSortOrder] = useState<ListAllLogEntriesSortOrderEnum>(defaultSortOrder);

@@ -2,7 +2,7 @@ import { type ReactElement, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { extractApiErrorMessage } from '@/api/client';
-import { LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
+import { type ListAllLogEntriesSeverityEnum, LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
 import { type OverviewMetrics, OverviewView } from '@/components/dashboard/OverviewView';
 import { APP_ROUTES, buildFileDetailRoute } from '@/constants/routes';
 import { useLogFilesQuery, useWorkspaceAnalyticsQuery } from '@/hooks/useLogQueries';
@@ -65,6 +65,13 @@ export function OverviewContainer(): ReactElement {
     void navigate(APP_ROUTES.dashboardFiles);
   }, [navigate]);
 
+  const handleSelectSeverity = useCallback(
+    (severity: ListAllLogEntriesSeverityEnum) => {
+      void navigate(`${APP_ROUTES.dashboardEntries}?severity=${encodeURIComponent(severity)}`);
+    },
+    [navigate],
+  );
+
   return (
     <OverviewView
       metrics={metrics}
@@ -78,6 +85,7 @@ export function OverviewContainer(): ReactElement {
       onRetryAnalytics={handleRetryAnalytics}
       onInspectFile={handleInspectFile}
       onViewAllFiles={handleViewAllFiles}
+      onSelectSeverity={handleSelectSeverity}
     />
   );
 }

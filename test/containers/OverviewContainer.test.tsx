@@ -50,13 +50,10 @@ describe('OverviewContainer', () => {
           {
             bucket: '2026-12-13T10:00:00Z',
             total: 98,
-            fatal: 1,
-            error: 4,
+            error: 5,
             warn: 5,
             info: 88,
-            debug: 0,
-            trace: 0,
-            unknown: 0,
+            other: 0,
           },
         ],
       },
@@ -134,8 +131,8 @@ describe('OverviewContainer', () => {
     );
 
     expect(screen.getByText(DASHBOARD_COPY.overview.metrics.totalFilesLabel)).toBeTruthy();
-    expect(screen.getByText('98')).toBeTruthy();
-    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.getAllByText('98').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('10').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('api.log')).toBeTruthy();
 
     const inspectButtons = screen.getAllByText('Inspect');
@@ -174,17 +171,68 @@ describe('OverviewContainer', () => {
     );
 
     expect(screen.getByText('Overview load failed')).toBeTruthy();
-    expect(screen.getByText('Analytics load failed')).toBeTruthy();
+    expect(screen.getAllByText('Analytics load failed')).toHaveLength(2);
     const retryButtons = screen.getAllByRole('button', { name: 'Retry' });
-    expect(retryButtons).toHaveLength(2);
-    if (retryButtons[0] && retryButtons[1]) {
+    expect(retryButtons).toHaveLength(3);
+    if (retryButtons[0] && retryButtons[1] && retryButtons[2]) {
       fireEvent.click(retryButtons[0]);
       fireEvent.click(retryButtons[1]);
+      fireEvent.click(retryButtons[2]);
     }
-    expect(refetchAnalytics).toHaveBeenCalledTimes(1);
+    expect(refetchAnalytics).toHaveBeenCalledTimes(2);
     expect(refetch).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByText(DASHBOARD_COPY.overview.viewAllFiles));
     expect(screen.getByText('All Files')).toBeTruthy();
+  });
+
+  it('navigates to log entries filtered by severity when clicking a severity row', () => {
+    const refetch = jest.fn();
+    const refetchAnalytics = jest.fn();
+    mockUseWorkspaceAnalyticsQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: {
+        totalParsedEntries: 10,
+        malformedLineCount: 2,
+        untimestampedCount: 0,
+        severityCounts: {
+          fatal: 0,
+          error: 4,
+          warn: 1,
+          info: 5,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        timeline: [],
+      },
+    });
+    mockUseLogFilesQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch,
+      data: {
+        items: [],
+        pageInfo: { limit: 20, nextCursor: null, hasNextPage: false },
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboard]}>
+        <Routes>
+          <Route element={<OutletWrapper />}>
+            <Route path={APP_ROUTES.dashboard} element={<OverviewContainer />} />
+            <Route path={APP_ROUTES.dashboardEntries} element={<div>Filtered Entries</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ERROR/i }));
+    expect(screen.getByText('Filtered Entries')).toBeTruthy();
   });
 });
