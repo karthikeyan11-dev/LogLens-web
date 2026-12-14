@@ -37,7 +37,9 @@ export function MetricCard({
         </div>
       ) : (
         <>
-          <p className="text-ink mt-4 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+          <p className="text-ink mt-4 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+            {value}
+          </p>
           <p className="text-ink-subtle mt-1.5 text-xs">{hint}</p>
         </>
       )}

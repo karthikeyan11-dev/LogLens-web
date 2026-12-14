@@ -68,7 +68,7 @@ export function FileAnalyticsSection({
               <InfoTooltip
                 ariaLabel={LOG_ENTRIES_COPY.analytics.severityHelpAria}
                 content={LOG_ENTRIES_COPY.analytics.severityHelpTooltip}
-                align="left"
+                align="center"
               />
             </div>
 

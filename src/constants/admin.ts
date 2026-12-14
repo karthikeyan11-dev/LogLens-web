@@ -62,6 +62,33 @@ export const ADMIN_COPY = {
       failed: 'Failed',
     },
     manageUsersAction: 'Manage users',
+    charts: {
+      outcomesTitle: 'FILE PROCESSING OUTCOMES',
+      outcomesHelpAria: 'About File Processing Outcomes',
+      outcomesHelpTooltip:
+        'Distribution of all uploaded log files across the platform by worker processing outcome.',
+      outcomesCenterUnit: 'Files',
+      outcomesLabels: {
+        completed: 'Completed',
+        completedWithErrors: 'Completed w/ Errors',
+        queued: 'Pending / Processing',
+        failed: 'Failed',
+      },
+      governanceTitle: 'USER GOVERNANCE & PARSE QUALITY',
+      governanceHelpAria: 'About User Governance and Parse Quality',
+      governanceHelpTooltip:
+        'Compares platform account status and role distribution alongside global log-line parse quality.',
+      userAccountsPrefix: 'User Accounts',
+      activeLabel: 'Active',
+      inactiveLabel: 'Inactive',
+      standardUsersLabel: 'Standard Users',
+      superAdminsLabel: 'Super Admins',
+      ingestionQualityPrefix: 'Ingestion Quality',
+      linesUnit: 'lines',
+      cleanParsedLabel: 'Clean Parsed Entries',
+      malformedLabel: 'Malformed Lines',
+      errorGroupsSuffix: 'Recurring Error Groups',
+    },
   },
   users: {
     searchPlaceholder: 'Search by name or email...',

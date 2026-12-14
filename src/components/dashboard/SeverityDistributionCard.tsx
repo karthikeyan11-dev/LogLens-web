@@ -94,7 +94,7 @@ export function SeverityDistributionCard({
             <InfoTooltip
               ariaLabel={DASHBOARD_COPY.overview.severityCard.helpAria}
               content={DASHBOARD_COPY.overview.severityCard.helpTooltip}
-              align="left"
+              align="center"
             />
           </div>
           <span className="border-hairline bg-surface-elevated text-ink-muted rounded-md border px-2.5 py-1 text-xs font-semibold tracking-wider uppercase tabular-nums">

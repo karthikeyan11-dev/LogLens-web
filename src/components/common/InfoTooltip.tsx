@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 export type InfoTooltipProps = {
   readonly content: string;
   readonly ariaLabel: string;
-  readonly align?: 'left' | 'right';
+  readonly align?: 'left' | 'right' | 'center';
 };
 
 export function InfoTooltip({
@@ -12,7 +12,12 @@ export function InfoTooltip({
   ariaLabel,
   align = 'right',
 }: InfoTooltipProps): ReactElement {
-  const positionClass = align === 'left' ? 'right-0 xl:right-auto xl:left-0' : 'right-0';
+  const positionClass =
+    align === 'center'
+      ? '-left-24 sm:left-0'
+      : align === 'left'
+        ? 'right-0 xl:right-auto xl:left-0'
+        : 'right-0';
 
   return (
     <div className="group relative inline-flex items-center">
@@ -26,7 +31,7 @@ export function InfoTooltip({
 
       <div
         role="tooltip"
-        className={`bg-surface-elevated border-hairline text-ink pointer-events-none invisible absolute top-full z-30 mt-2.5 w-80 max-w-[calc(100vw-3rem)] rounded-xl border px-4 py-3 text-sm leading-relaxed opacity-0 shadow-xl transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${positionClass}`}
+        className={`bg-surface-elevated border-hairline text-ink pointer-events-none invisible absolute top-full z-30 mt-2.5 w-64 max-w-[calc(100vw-2rem)] rounded-xl border px-4 py-3 text-sm leading-relaxed opacity-0 shadow-xl transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 sm:w-80 ${positionClass}`}
       >
         {content}
       </div>
