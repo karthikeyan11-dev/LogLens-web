@@ -53,7 +53,7 @@ export function SignUpContainer(): ReactElement {
 
   const registerMutation = useRegisterMutation({
     onSuccess: (data) => {
-      setSession(data.token, data.user);
+      setSession(data.token, data.refreshToken, data.user);
       showSuccess(TOAST_MESSAGES.signUpSuccess);
       void navigate(APP_ROUTES.dashboard);
     },

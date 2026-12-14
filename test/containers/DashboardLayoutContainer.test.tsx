@@ -4,16 +4,19 @@ import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom'
 import { DASHBOARD_COPY } from '@/constants/dashboard';
 import { LOG_UPLOAD_COPY } from '@/constants/logs';
 import { APP_ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import {
   DashboardLayoutContainer,
   type DashboardOutletContext,
 } from '@/containers/dashboard/DashboardLayoutContainer';
 import * as useAuthModule from '@/hooks/useAuth';
+import * as useAuthMutationsModule from '@/hooks/useAuthMutations';
 import * as useLogMutationsModule from '@/hooks/useLogMutations';
 import * as useLogQueriesModule from '@/hooks/useLogQueries';
 import * as useToastModule from '@/hooks/useToast';
 
 jest.mock('@/hooks/useAuth');
+jest.mock('@/hooks/useAuthMutations');
 jest.mock('@/hooks/useLogQueries');
 jest.mock('@/hooks/useLogMutations');
 jest.mock('@/hooks/useToast');
@@ -30,9 +33,14 @@ function OutletTrigger() {
 describe('DashboardLayoutContainer', () => {
   const clearSession = jest.fn();
   const showSuccess = jest.fn();
+  const logoutMutate = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
+    jest.mocked(useAuthMutationsModule.useLogoutMutation).mockReturnValue({
+      mutate: logoutMutate,
+    } as never);
     jest.mocked(useAuthModule.useAuth).mockReturnValue({
       user: {
         id: 'u1',
@@ -101,12 +109,14 @@ describe('DashboardLayoutContainer', () => {
     );
     expect(clearSession).not.toHaveBeenCalled();
 
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, 'refresh-token-123');
     fireEvent.click(firstSignOutButton);
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: DASHBOARD_COPY.profile.signOutDialog.confirmLabel,
       }),
     );
+    expect(logoutMutate).toHaveBeenCalledWith({ refreshToken: 'refresh-token-123' });
     expect(clearSession).toHaveBeenCalled();
     expect(showSuccess).toHaveBeenCalled();
     expect(screen.getByText('Login Screen')).toBeTruthy();

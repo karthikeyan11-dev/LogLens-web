@@ -34,7 +34,7 @@ export function SignInContainer(): ReactElement {
 
   const loginMutation = useLoginMutation({
     onSuccess: (data) => {
-      setSession(data.token, data.user);
+      setSession(data.token, data.refreshToken, data.user);
       showSuccess(TOAST_MESSAGES.signInSuccess);
       void navigate(APP_ROUTES.dashboard);
     },

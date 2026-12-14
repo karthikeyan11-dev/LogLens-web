@@ -6,6 +6,7 @@ import type {
   CheckEmailRequest,
   ForgotPasswordRequest,
   LoginRequest,
+  LogoutRequest,
   MessageResponse,
   RegisterRequest,
   ResetPasswordRequest,
@@ -94,4 +95,13 @@ export const useResetPasswordMutation = (
     onError: (error) => {
       callbacks?.onError?.(extractApiErrorMessage(error));
     },
+  });
+
+export const useLogoutMutation = (): UseMutationResult<
+  MessageResponse,
+  unknown,
+  LogoutRequest | undefined
+> =>
+  useMutation({
+    mutationFn: authApi.logout,
   });

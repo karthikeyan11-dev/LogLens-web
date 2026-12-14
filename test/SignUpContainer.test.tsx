@@ -154,6 +154,7 @@ describe('SignUpContainer', () => {
 
     registerSpy.mockResolvedValueOnce({
       token: 'jwt-token',
+      refreshToken: 'refresh-token',
       user: {
         id: 'u1',
         email: 'alex@loglens.dev',
