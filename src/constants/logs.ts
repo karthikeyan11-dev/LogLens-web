@@ -17,6 +17,7 @@ export const LOG_ENTRIES_LIMIT_VALUES = [
   ListAllLogEntriesLimitEnum.NUMBER_100,
 ] as const;
 export const LOGGERS_DEFAULT_LIMIT = 15;
+export const ERROR_GROUPS_DEFAULT_LIMIT = 5;
 export const SEARCH_DEBOUNCE_MS = 500;
 export const LOG_UPLOAD_MAX_SIZE_MB = 10;
 export const LOG_UPLOAD_ALLOWED_EXTENSIONS = ['.log', '.txt'] as const;
@@ -125,6 +126,29 @@ export const LOG_ENTRIES_COPY = {
   emptyTitle: 'No log entries found',
   emptyDescription: 'Try clearing filters or searching with different keywords.',
   backToFilesLabel: 'Back to files',
+  exportCsvLabel: 'Export CSV',
+  exportingCsvLabel: 'Exporting...',
+  fingerprintFilterLabel: 'Filtered by error pattern',
+  clearFingerprintLabel: 'Clear pattern',
+  analytics: {
+    severityTitle: 'Severity Distribution',
+    untimestampedPrefix: 'Untimestamped entries:',
+    parsedPrefix: 'Parsed:',
+    malformedPrefix: 'Malformed:',
+    errorGroupsTitle: 'Repeated Error Groups',
+    errorGroupsSubtitle: 'Normalized recurring FATAL, ERROR, and WARN patterns',
+    errorGroupsEmptyTitle: 'No repeated error groups',
+    errorGroupsEmptyDescription: 'No FATAL, ERROR, or WARN entries were found in this file.',
+    filterGroupAction: 'Filter entries',
+    activeGroupAction: 'Filtering',
+    errorGroupColumns: {
+      severity: 'Severity',
+      occurrences: 'Count',
+      pattern: 'Normalized Pattern',
+      lastSeen: 'Last Seen',
+      action: 'Inspect',
+    },
+  },
   drawer: {
     title: 'Log Entry Details',
     closeAria: 'Close details',
@@ -158,6 +182,7 @@ export const PAGINATION_COPY = {
 export const LOG_TOAST_MESSAGES = {
   uploadQueuedSuccess: 'Log file queued for background processing.',
   deleteSuccess: 'Log file and parsed entries deleted.',
+  exportCsvSuccess: 'CSV investigation report downloaded.',
 } as const;
 
 export const COMMON_UI_COPY = {

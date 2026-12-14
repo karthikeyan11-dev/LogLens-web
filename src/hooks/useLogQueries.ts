@@ -1,7 +1,15 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { type ListLogEntriesParams, type ListLogFilesParams, logsApi } from '@/api/client';
 import {
+  type ListFileErrorGroupsParams,
+  type ListLogEntriesParams,
+  type ListLogFilesParams,
+  logsApi,
+} from '@/api/client';
+import {
+  type ErrorGroupListResponse,
+  type GetWorkspaceAnalyticsGranularityEnum,
+  type LogAnalyticsResponse,
   type LogEntryListResponse,
   type LogFileListResponse,
   type LogFileSummary,
@@ -20,6 +28,14 @@ export const LOG_QUERY_KEYS = {
   loggersRoot: ['logs', 'loggers'] as const,
   loggers: (fileId?: string, search?: string) =>
     ['logs', 'loggers', fileId ?? 'all', search ?? ''] as const,
+  analyticsRoot: ['logs', 'analytics'] as const,
+  workspaceAnalytics: (granularity?: GetWorkspaceAnalyticsGranularityEnum) =>
+    ['logs', 'analytics', 'workspace', granularity ?? 'auto'] as const,
+  fileAnalytics: (fileId: string, granularity?: GetWorkspaceAnalyticsGranularityEnum) =>
+    ['logs', 'analytics', 'file', fileId, granularity ?? 'auto'] as const,
+  errorGroupsRoot: ['logs', 'error-groups'] as const,
+  fileErrorGroups: (fileId: string, params: ListFileErrorGroupsParams) =>
+    ['logs', 'error-groups', fileId, params] as const,
 };
 
 const isActiveProcessing = (status: LogFileSummaryProcessingStatusEnum): boolean =>
@@ -70,4 +86,27 @@ export const useInfiniteLogEntryLoggersQuery = (fileId?: string, search?: string
       });
     },
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
+  });
+
+export const useWorkspaceAnalyticsQuery = (granularity?: GetWorkspaceAnalyticsGranularityEnum) =>
+  useQuery<LogAnalyticsResponse>({
+    queryKey: LOG_QUERY_KEYS.workspaceAnalytics(granularity),
+    queryFn: () => logsApi.getWorkspaceAnalytics(granularity),
+  });
+
+export const useFileAnalyticsQuery = (
+  fileId: string,
+  granularity?: GetWorkspaceAnalyticsGranularityEnum,
+) =>
+  useQuery<LogAnalyticsResponse>({
+    queryKey: LOG_QUERY_KEYS.fileAnalytics(fileId, granularity),
+    queryFn: () => logsApi.getFileAnalytics(fileId, granularity),
+    enabled: Boolean(fileId),
+  });
+
+export const useFileErrorGroupsQuery = (fileId: string, params: ListFileErrorGroupsParams = {}) =>
+  useQuery<ErrorGroupListResponse>({
+    queryKey: LOG_QUERY_KEYS.fileErrorGroups(fileId, params),
+    queryFn: () => logsApi.listFileErrorGroups(fileId, params),
+    enabled: Boolean(fileId),
   });

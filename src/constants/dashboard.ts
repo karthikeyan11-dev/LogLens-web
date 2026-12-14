@@ -64,5 +64,16 @@ export const DASHBOARD_COPY = {
     emptyRecentTitle: 'No log files uploaded yet',
     emptyRecentDescription:
       'Upload a .log or .txt file to start asynchronous parsing and investigation.',
+    timelineTitle: 'ACTIVITY TIMELINE',
+    timelineHourlyLabel: 'Hourly UTC',
+    timelineDailyLabel: 'Daily UTC',
+    timelineEmptyTitle: 'No timestamped activity yet',
+    timelineEmptyDescription: 'Upload a log file with timestamps to view activity distribution.',
+    timelineLegend: {
+      errors: 'Errors & Fatals',
+      warnings: 'Warnings',
+      info: 'Info',
+      other: 'Other',
+    },
   },
 } as const;

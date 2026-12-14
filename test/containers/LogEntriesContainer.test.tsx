@@ -9,6 +9,7 @@ import {
   LogFileSummaryProcessingStatusEnum,
 } from '@/api/sdk';
 import {
+  ERROR_GROUPS_DEFAULT_LIMIT,
   LOG_ENTRIES_COPY,
   PAGINATION_COPY,
   SEARCH_DEBOUNCE_MS,
@@ -16,17 +17,99 @@ import {
 } from '@/constants/logs';
 import { APP_ROUTES } from '@/constants/routes';
 import { LogEntriesContainer } from '@/containers/logEntries/LogEntriesContainer';
+import * as useLogMutationsModule from '@/hooks/useLogMutations';
 import * as useLogQueriesModule from '@/hooks/useLogQueries';
 
 jest.mock('@/hooks/useLogQueries');
+jest.mock('@/hooks/useLogMutations');
 
 describe('LogEntriesContainer', () => {
   const refetchEntries = jest.fn();
   const refetchFile = jest.fn();
+  const refetchAnalytics = jest.fn();
+  const refetchErrorGroups = jest.fn();
   const fetchNextLoggersPage = jest.fn();
+  const exportCsvMutate = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useLogMutationsModule.useExportLogFileCsvMutation).mockReturnValue({
+      isPending: false,
+      mutate: exportCsvMutate,
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: undefined,
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchErrorGroups,
+      data: undefined,
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: {
+        totalParsedEntries: 1,
+        malformedLineCount: 0,
+        untimestampedCount: 0,
+        severityCounts: {
+          fatal: 0,
+          error: 1,
+          warn: 0,
+          info: 0,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        timeline: [
+          {
+            bucket: '2026-12-13T10:00:00Z',
+            total: 1,
+            fatal: 0,
+            error: 1,
+            warn: 0,
+            info: 0,
+            debug: 0,
+            trace: 0,
+            unknown: 0,
+          },
+        ],
+      },
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchErrorGroups,
+      data: {
+        items: [
+          {
+            id: 'eg-1',
+            logFileId: 'f1',
+            fingerprint: 'fp-123',
+            normalizedMessage: 'Database deadlock on shard <num>',
+            severity: LogEntrySeverityEnum.Error,
+            occurrenceCount: 5,
+            firstSeenAt: '2026-12-13T10:00:00Z',
+            lastSeenAt: '2026-12-13T10:05:00Z',
+            sampleLineNumber: 42,
+            sampleRawContent: 'ERROR Database deadlock on shard 2',
+          },
+        ],
+        page: 1,
+        limit: ERROR_GROUPS_DEFAULT_LIMIT,
+        total: 10,
+        hasMore: true,
+      },
+    } as never);
     jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -207,6 +290,65 @@ describe('LogEntriesContainer', () => {
   });
 
   it('supports file-scoped investigation, error retries, and back navigation', () => {
+    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: {
+        totalParsedEntries: 1,
+        malformedLineCount: 0,
+        untimestampedCount: 0,
+        severityCounts: {
+          fatal: 0,
+          error: 1,
+          warn: 0,
+          info: 0,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        timeline: [
+          {
+            bucket: '2026-12-13T10:00:00Z',
+            total: 1,
+            fatal: 0,
+            error: 1,
+            warn: 0,
+            info: 0,
+            debug: 0,
+            trace: 0,
+            unknown: 0,
+          },
+        ],
+      },
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchErrorGroups,
+      data: {
+        items: [
+          {
+            id: 'eg-1',
+            logFileId: 'f1',
+            fingerprint: 'fp-123',
+            normalizedMessage: 'Database deadlock on shard <num>',
+            severity: LogEntrySeverityEnum.Error,
+            occurrenceCount: 5,
+            firstSeenAt: '2026-12-13T10:00:00Z',
+            lastSeenAt: '2026-12-13T10:05:00Z',
+            sampleLineNumber: 42,
+            sampleRawContent: 'ERROR Database deadlock on shard 2',
+          },
+        ],
+        page: 1,
+        limit: ERROR_GROUPS_DEFAULT_LIMIT,
+        total: 10,
+        hasMore: true,
+      },
+    } as never);
     jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
       isLoading: false,
       isError: false,
@@ -248,11 +390,74 @@ describe('LogEntriesContainer', () => {
     );
 
     expect(screen.getByText('api.log')).toBeTruthy();
+
+    // CSV Export button
+    fireEvent.click(screen.getByRole('button', { name: LOG_ENTRIES_COPY.exportCsvLabel }));
+    expect(exportCsvMutate).toHaveBeenCalledWith('f1');
+
+    // Error group filter (toggle on, toggle off, re-select, and clear)
+    fireEvent.click(
+      screen.getByRole('button', { name: LOG_ENTRIES_COPY.analytics.filterGroupAction }),
+    );
+    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+      'f1',
+      expect.objectContaining({ fingerprint: 'fp-123' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: LOG_ENTRIES_COPY.analytics.activeGroupAction }),
+    );
+    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+      'f1',
+      expect.objectContaining({ fingerprint: undefined }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: LOG_ENTRIES_COPY.analytics.filterGroupAction }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(LOG_ENTRIES_COPY.clearFingerprintLabel) }),
+    );
+    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+      'f1',
+      expect.objectContaining({ fingerprint: undefined }),
+    );
+
+    // Error groups pagination next -> prev
+    const nextButtons = screen.getAllByText(PAGINATION_COPY.nextLabel);
+    if (nextButtons[0]) {
+      fireEvent.click(nextButtons[0]);
+    }
+    expect(useLogQueriesModule.useFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
+      page: 2,
+      limit: ERROR_GROUPS_DEFAULT_LIMIT,
+    });
+    const prevButtons = screen.getAllByText(PAGINATION_COPY.previousLabel);
+    if (prevButtons[0]) {
+      fireEvent.click(prevButtons[0]);
+    }
+    expect(useLogQueriesModule.useFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
+      page: 1,
+      limit: ERROR_GROUPS_DEFAULT_LIMIT,
+    });
+
     fireEvent.click(screen.getByText(LOG_ENTRIES_COPY.backToFilesLabel));
     expect(screen.getByText('Files List')).toBeTruthy();
     unmount();
 
-    // Error states for both file summary and entries (and loading loggers undefined fallback)
+    // Error states for file summary, analytics, error groups, and entries
+    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error('Analytics fetch error'),
+      refetch: refetchAnalytics,
+      data: undefined,
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+      isLoading: false,
+      isError: true,
+      error: new Error('Error groups fetch error'),
+      refetch: refetchErrorGroups,
+      data: undefined,
+    } as never);
     jest.mocked(useLogQueriesModule.useInfiniteLogEntryLoggersQuery).mockReturnValue({
       data: undefined,
       hasNextPage: false,
@@ -275,7 +480,7 @@ describe('LogEntriesContainer', () => {
       data: undefined,
     } as never);
 
-    render(
+    const { unmount: unmountFileErrors } = render(
       <MemoryRouter initialEntries={['/dashboard/files/f1']}>
         <Routes>
           <Route path={APP_ROUTES.dashboardFileDetail} element={<LogEntriesContainer />} />
@@ -291,9 +496,124 @@ describe('LogEntriesContainer', () => {
     }
     expect(refetchFile).toHaveBeenCalledTimes(1);
     expect(refetchEntries).toHaveBeenCalledTimes(1);
-    unmount();
+    unmountFileErrors();
+
+    // Error states for analytics and error groups when fileSummary is loaded
+    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchFile,
+      data: {
+        id: 'f1',
+        originalFilename: 'api.log',
+        mimeType: 'text/plain',
+        fileSizeBytes: 100,
+        processingStatus: LogFileSummaryProcessingStatusEnum.Completed,
+        processingError: null,
+        totalLineCount: 1,
+        parsedEntryCount: 1,
+        malformedLineCount: 0,
+        severityCounts: {
+          fatal: 0,
+          error: 1,
+          warn: 0,
+          info: 0,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        earliestTimestamp: null,
+        latestTimestamp: null,
+        processedAt: null,
+        createdAt: '2026-12-13T10:00:00Z',
+      },
+    } as never);
+    jest.mocked(useLogQueriesModule.useLogEntriesQuery).mockReturnValue({
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+      error: null,
+      refetch: refetchEntries,
+      data: { items: [], pageInfo: { limit: 20, nextCursor: null, hasNextPage: false } },
+    } as never);
+
+    const { unmount: unmountAnalyticsErrors } = render(
+      <MemoryRouter initialEntries={['/dashboard/files/f1']}>
+        <Routes>
+          <Route path={APP_ROUTES.dashboardFileDetail} element={<LogEntriesContainer />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const analyticsRetryButtons = screen.getAllByRole('button', { name: 'Retry' });
+    expect(analyticsRetryButtons).toHaveLength(3);
+    for (const button of analyticsRetryButtons) {
+      fireEvent.click(button);
+    }
+    expect(refetchAnalytics).toHaveBeenCalledTimes(2);
+    expect(refetchErrorGroups).toHaveBeenCalledTimes(1);
+    unmountAnalyticsErrors();
 
     // Defensive: hasNextPage true with null nextCursor
+    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchAnalytics,
+      data: {
+        totalParsedEntries: 1,
+        malformedLineCount: 0,
+        untimestampedCount: 0,
+        severityCounts: {
+          fatal: 0,
+          error: 1,
+          warn: 0,
+          info: 0,
+          debug: 0,
+          trace: 0,
+          unknown: 0,
+        },
+        timeline: [
+          {
+            bucket: '2026-12-13T10:00:00Z',
+            total: 1,
+            fatal: 0,
+            error: 1,
+            warn: 0,
+            info: 0,
+            debug: 0,
+            trace: 0,
+            unknown: 0,
+          },
+        ],
+      },
+    } as never);
+    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: refetchErrorGroups,
+      data: {
+        items: [
+          {
+            id: 'eg-1',
+            logFileId: 'f1',
+            fingerprint: 'fp-123',
+            normalizedMessage: 'Database deadlock on shard <num>',
+            severity: LogEntrySeverityEnum.Error,
+            occurrenceCount: 5,
+            firstSeenAt: '2026-12-13T10:00:00Z',
+            lastSeenAt: '2026-12-13T10:05:00Z',
+            sampleLineNumber: 42,
+            sampleRawContent: 'ERROR Database deadlock on shard 2',
+          },
+        ],
+        page: 1,
+        limit: ERROR_GROUPS_DEFAULT_LIMIT,
+        total: 10,
+        hasMore: true,
+      },
+    } as never);
     jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
       isLoading: false,
       isError: false,

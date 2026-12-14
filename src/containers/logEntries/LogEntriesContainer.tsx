@@ -13,6 +13,7 @@ import type { SelectOption } from '@/components/common/AppSelectView';
 import type { MalformedFilterValue } from '@/components/logEntries/LogEntriesFilterBar';
 import { LogEntriesView } from '@/components/logEntries/LogEntriesView';
 import {
+  ERROR_GROUPS_DEFAULT_LIMIT,
   LOG_ENTRIES_COPY,
   LOG_ENTRIES_DEFAULT_LIMIT,
   LOG_ENTRIES_LIMIT_VALUES,
@@ -24,7 +25,10 @@ import { APP_ROUTES } from '@/constants/routes';
 import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
 import { useCursorPagination } from '@/hooks/useCursorPagination';
 import { useDebouncedCallback } from '@/hooks/useDebounce';
+import { useExportLogFileCsvMutation } from '@/hooks/useLogMutations';
 import {
+  useFileAnalyticsQuery,
+  useFileErrorGroupsQuery,
   useInfiniteLogEntryLoggersQuery,
   useLogEntriesQuery,
   useLogFileQuery,
@@ -96,6 +100,8 @@ export function LogEntriesContainer(): ReactElement {
   const [sortBy, setSortBy] = useState<ListAllLogEntriesSortByEnum>(defaultSortBy);
   const [sortOrder, setSortOrder] = useState<ListAllLogEntriesSortOrderEnum>(defaultSortOrder);
   const [limit, setLimit] = useState<ListAllLogEntriesLimitEnum>(LOG_ENTRIES_DEFAULT_LIMIT);
+  const [fingerprint, setFingerprint] = useState<string | null>(null);
+  const [errorGroupsPage, setErrorGroupsPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<LogEntry | null>(null);
 
   const {
@@ -111,6 +117,12 @@ export function LogEntriesContainer(): ReactElement {
   } = useCursorPagination();
 
   const fileQuery = useLogFileQuery(fileId ?? '');
+  const fileAnalyticsQuery = useFileAnalyticsQuery(fileId ?? '');
+  const errorGroupsQuery = useFileErrorGroupsQuery(fileId ?? '', {
+    page: errorGroupsPage,
+    limit: ERROR_GROUPS_DEFAULT_LIMIT,
+  });
+  const exportCsvMutation = useExportLogFileCsvMutation();
 
   const queryParams = useMemo(() => {
     const isMalformed = malformedFilter === 'all' ? undefined : malformedFilter === 'malformed';
@@ -121,11 +133,22 @@ export function LogEntriesContainer(): ReactElement {
       search: debouncedSearch.trim() || undefined,
       logger: logger.trim() || undefined,
       severity: severity || undefined,
+      fingerprint: fingerprint ?? undefined,
       isMalformed,
       sortBy,
       sortOrder,
     };
-  }, [currentCursor, debouncedSearch, limit, logger, malformedFilter, severity, sortBy, sortOrder]);
+  }, [
+    currentCursor,
+    debouncedSearch,
+    fingerprint,
+    limit,
+    logger,
+    malformedFilter,
+    severity,
+    sortBy,
+    sortOrder,
+  ]);
 
   const entriesQuery = useLogEntriesQuery(fileId, queryParams);
   const loggersQuery = useInfiniteLogEntryLoggersQuery(fileId, debouncedLoggerSearch);
@@ -232,10 +255,30 @@ export function LogEntriesContainer(): ReactElement {
     setDebouncedLoggerSearch('');
     setSeverity('');
     setMalformedFilter('all');
+    setFingerprint(null);
     setSortBy(defaultSortBy);
     setSortOrder(defaultSortOrder);
     resetPagination();
   }, [defaultSortBy, defaultSortOrder, resetPagination]);
+
+  const handleSelectFingerprint = useCallback(
+    (nextFingerprint: string) => {
+      setFingerprint((prev) => (prev === nextFingerprint ? null : nextFingerprint));
+      resetPagination();
+    },
+    [resetPagination],
+  );
+
+  const handleClearFingerprint = useCallback(() => {
+    setFingerprint(null);
+    resetPagination();
+  }, [resetPagination]);
+
+  const handleExportCsv = useCallback(() => {
+    if (fileId) {
+      exportCsvMutation.mutate(fileId);
+    }
+  }, [exportCsvMutation, fileId]);
 
   const handleBackToFiles = useCallback(() => {
     void navigate(APP_ROUTES.dashboardFiles);
@@ -249,8 +292,20 @@ export function LogEntriesContainer(): ReactElement {
     void entriesQuery.refetch();
   }, [entriesQuery]);
 
+  const handleRetryAnalytics = useCallback(() => {
+    void fileAnalyticsQuery.refetch();
+  }, [fileAnalyticsQuery]);
+
+  const handleRetryErrorGroups = useCallback(() => {
+    void errorGroupsQuery.refetch();
+  }, [errorGroupsQuery]);
+
   const fileErrorMessage =
     fileId && fileQuery.isError ? extractApiErrorMessage(fileQuery.error) : null;
+  const analyticsErrorMessage =
+    fileId && fileAnalyticsQuery.isError ? extractApiErrorMessage(fileAnalyticsQuery.error) : null;
+  const errorGroupsErrorMessage =
+    fileId && errorGroupsQuery.isError ? extractApiErrorMessage(errorGroupsQuery.error) : null;
   const errorMessage = entriesQuery.isError ? extractApiErrorMessage(entriesQuery.error) : null;
 
   const handleLoadMoreLoggers = useCallback(() => {
@@ -308,6 +363,7 @@ export function LogEntriesContainer(): ReactElement {
       options={LIMIT_OPTIONS}
       ariaLabel={PAGINATION_COPY.limitAriaLabel}
       menuPlacement="top"
+      menuAlign="left"
       onChange={handleLimitChange}
     />
   );
@@ -317,7 +373,29 @@ export function LogEntriesContainer(): ReactElement {
       fileSummary={fileId ? (fileQuery.data ?? null) : null}
       isFileLoading={Boolean(fileId && fileQuery.isLoading)}
       fileErrorMessage={fileErrorMessage}
+      isExportingCsv={exportCsvMutation.isPending}
+      onExportCsv={handleExportCsv}
       onRetryFile={handleRetryFile}
+      analytics={fileId ? (fileAnalyticsQuery.data ?? null) : null}
+      isAnalyticsLoading={Boolean(fileId && fileAnalyticsQuery.isLoading)}
+      analyticsErrorMessage={analyticsErrorMessage}
+      onRetryAnalytics={handleRetryAnalytics}
+      errorGroups={fileId ? (errorGroupsQuery.data?.items ?? []) : []}
+      errorGroupsTotal={fileId ? (errorGroupsQuery.data?.total ?? 0) : 0}
+      errorGroupsPage={errorGroupsPage}
+      errorGroupsHasMore={fileId ? (errorGroupsQuery.data?.hasMore ?? false) : false}
+      isErrorGroupsLoading={Boolean(fileId && errorGroupsQuery.isLoading)}
+      errorGroupsErrorMessage={errorGroupsErrorMessage}
+      activeFingerprint={fingerprint}
+      onRetryErrorGroups={handleRetryErrorGroups}
+      onSelectFingerprint={handleSelectFingerprint}
+      onClearFingerprint={handleClearFingerprint}
+      onErrorGroupsPrevPage={() => {
+        setErrorGroupsPage((prev) => Math.max(1, prev - 1));
+      }}
+      onErrorGroupsNextPage={() => {
+        setErrorGroupsPage((prev) => prev + 1);
+      }}
       entries={entriesQuery.data?.items ?? []}
       selectedEntry={selectedEntry}
       search={search}
