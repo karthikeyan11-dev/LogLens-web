@@ -5,6 +5,7 @@ import { ACCESS_TOKEN_REFRESHED_EVENT, AUTH_SESSION_EXPIRED_EVENT } from '@/api/
 import type { UserProfile } from '@/api/sdk';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { AuthContext } from '@/context/authContextInstance';
+import { useMeQuery } from '@/hooks/useAuthQueries';
 
 export function AuthProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const qc = useQueryClient();
@@ -12,6 +13,10 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
     localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN),
   );
   const [user, setUser] = useState<UserProfile | null>(null);
+  const shouldHydrateUser = token !== null && user === null;
+  const meQuery = useMeQuery(shouldHydrateUser);
+  const resolvedUser = user ?? meQuery.data ?? null;
+  const isUserLoading = shouldHydrateUser && meQuery.isLoading;
 
   const setSession = useCallback(
     (nextToken: string, nextRefreshToken: string, nextUser: UserProfile) => {
@@ -54,9 +59,10 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
   return (
     <AuthContext.Provider
       value={{
-        user,
+        user: resolvedUser,
         token,
         isAuthenticated: token !== null,
+        isUserLoading,
         setSession,
         clearSession,
       }}

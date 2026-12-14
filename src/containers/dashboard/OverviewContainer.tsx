@@ -1,16 +1,14 @@
 import { type ReactElement, useCallback, useMemo } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { extractApiErrorMessage } from '@/api/client';
 import { LogFileSummaryProcessingStatusEnum } from '@/api/sdk';
 import { type OverviewMetrics, OverviewView } from '@/components/dashboard/OverviewView';
 import { APP_ROUTES, buildFileDetailRoute } from '@/constants/routes';
-import type { DashboardOutletContext } from '@/containers/dashboard/DashboardLayoutContainer';
 import { useLogFilesQuery, useWorkspaceAnalyticsQuery } from '@/hooks/useLogQueries';
 
 export function OverviewContainer(): ReactElement {
   const navigate = useNavigate();
-  const { openUploadModal } = useOutletContext<DashboardOutletContext>();
   const filesQuery = useLogFilesQuery({ limit: 20 });
   const analyticsQuery = useWorkspaceAnalyticsQuery();
 
@@ -80,7 +78,6 @@ export function OverviewContainer(): ReactElement {
       onRetryAnalytics={handleRetryAnalytics}
       onInspectFile={handleInspectFile}
       onViewAllFiles={handleViewAllFiles}
-      onOpenUpload={openUploadModal}
     />
   );
 }

@@ -15,4 +15,6 @@ export const TOAST_MESSAGES = {
   otpVerifiedSuccess: 'Verification code verified.',
   passwordResetSuccess: 'Password reset successfully. Please sign in.',
   signedOutSuccess: 'Signed out successfully.',
+  userActivatedSuccess: 'User account activated.',
+  userDeactivatedSuccess: 'User account deactivated.',
 } as const;

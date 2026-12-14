@@ -182,7 +182,7 @@ describe('DashboardLayoutContainer', () => {
     expect(screen.getAllByText(DASHBOARD_COPY.titles.entries).length).toBeGreaterThan(0);
     unmountEntries();
 
-    render(
+    const { unmount: unmountFileDetail } = render(
       <MemoryRouter initialEntries={['/dashboard/files/f123']}>
         <Routes>
           <Route element={<DashboardLayoutContainer />}>
@@ -192,5 +192,46 @@ describe('DashboardLayoutContainer', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText(DASHBOARD_COPY.titles.fileDetail)).toBeTruthy();
+    unmountFileDetail();
+
+    jest.mocked(useAuthModule.useAuth).mockReturnValue({
+      user: {
+        id: 'admin-1',
+        email: 'admin@example.com',
+        name: 'Super Admin',
+        role: 'SUPER_ADMIN',
+        isActive: true,
+        lastLoginAt: null,
+        createdAt: '2026-12-13T10:00:00Z',
+      },
+      token: 'token',
+      isAuthenticated: true,
+      setSession: jest.fn(),
+      clearSession,
+    });
+
+    const { unmount: unmountAdminOverview } = render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboardAdmin]}>
+        <Routes>
+          <Route element={<DashboardLayoutContainer />}>
+            <Route path={APP_ROUTES.dashboardAdmin} element={<div>Admin Overview</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(DASHBOARD_COPY.navGroups.admin)).toBeTruthy();
+    expect(screen.getAllByText(DASHBOARD_COPY.titles.adminOverview).length).toBeGreaterThan(0);
+    unmountAdminOverview();
+
+    render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboardAdminUsers]}>
+        <Routes>
+          <Route element={<DashboardLayoutContainer />}>
+            <Route path={APP_ROUTES.dashboardAdminUsers} element={<div>Admin Users</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText(DASHBOARD_COPY.titles.adminUsers).length).toBeGreaterThan(0);
   });
 });

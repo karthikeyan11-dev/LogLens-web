@@ -8,6 +8,7 @@ export type DashboardTopBarProps = {
   readonly breadcrumb: string;
   readonly title: string;
   readonly subtitle: string;
+  readonly showUploadButton?: boolean;
   readonly onOpenUpload: () => void;
   readonly onOpenMenu: () => void;
 };
@@ -16,6 +17,7 @@ export function DashboardTopBar({
   breadcrumb,
   title,
   subtitle,
+  showUploadButton = true,
   onOpenUpload,
   onOpenMenu,
 }: DashboardTopBarProps): ReactElement {
@@ -41,17 +43,19 @@ export function DashboardTopBar({
         </div>
       </div>
 
-      <div className="flex items-center">
-        <AppButton
-          variant="primary"
-          size="sm"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={onOpenUpload}
-          className="h-9 rounded-lg px-4"
-        >
-          {DASHBOARD_COPY.topBar.uploadButton}
-        </AppButton>
-      </div>
+      {showUploadButton ? (
+        <div className="flex items-center">
+          <AppButton
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={onOpenUpload}
+            className="h-9 rounded-lg px-4"
+          >
+            {DASHBOARD_COPY.topBar.uploadButton}
+          </AppButton>
+        </div>
+      ) : null}
     </header>
   );
 }

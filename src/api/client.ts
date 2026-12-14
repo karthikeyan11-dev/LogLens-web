@@ -1,6 +1,10 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import {
+  AdminApi,
+  type AdminMetricsResponse,
+  type AdminUserListResponse,
+  type AdminUserSummary,
   AuthApi,
   type AuthResponse,
   type CheckEmailRequest,
@@ -9,6 +13,10 @@ import {
   type ErrorResponse,
   type ForgotPasswordRequest,
   type GetWorkspaceAnalyticsGranularityEnum,
+  type ListAdminUsersLimitEnum,
+  type ListAdminUsersRoleEnum,
+  type ListAdminUsersSortByEnum,
+  type ListAdminUsersSortOrderEnum,
   type ListAllLogEntriesLimitEnum,
   type ListAllLogEntriesSeverityEnum,
   type ListAllLogEntriesSortByEnum,
@@ -30,6 +38,7 @@ import {
   type RefreshTokenRequest,
   type RegisterRequest,
   type ResetPasswordRequest,
+  type UpdateUserStatusRequest,
   type UserProfile,
   type VerifyOtpRequest,
   type VerifyOtpResponse,
@@ -81,6 +90,16 @@ export type ListFileErrorGroupsParams = {
 export type CsvExportDownload = {
   readonly blob: Blob;
   readonly filename: string;
+};
+
+export type ListAdminUsersParams = {
+  readonly page?: number | undefined;
+  readonly limit?: ListAdminUsersLimitEnum | undefined;
+  readonly search?: string | undefined;
+  readonly role?: ListAdminUsersRoleEnum | undefined;
+  readonly isActive?: boolean | undefined;
+  readonly sortBy?: ListAdminUsersSortByEnum | undefined;
+  readonly sortOrder?: ListAdminUsersSortOrderEnum | undefined;
 };
 
 type CustomAxiosRequestConfig = InternalAxiosRequestConfig & {
@@ -220,6 +239,7 @@ const sdkConfig = new Configuration({
   basePath: apiBasePath,
 });
 
+const sdkAdminApi = new AdminApi(sdkConfig, apiBasePath, apiClient);
 const sdkAuthApi = new AuthApi(sdkConfig, apiBasePath, apiClient);
 const sdkLogsApi = new LogsApi(sdkConfig, apiBasePath, apiClient);
 
@@ -385,5 +405,31 @@ export const logsApi = {
         ? rawData
         : new Blob([String(rawData)], { type: 'text/csv;charset=utf-8' });
     return { blob, filename };
+  },
+};
+
+export const adminApi = {
+  getMetrics: async (): Promise<AdminMetricsResponse> => {
+    const { data } = await sdkAdminApi.getAdminMetrics();
+    return data;
+  },
+  listUsers: async (params: ListAdminUsersParams = {}): Promise<AdminUserListResponse> => {
+    const { data } = await sdkAdminApi.listAdminUsers(
+      params.page,
+      params.limit,
+      params.search,
+      params.role,
+      params.isActive,
+      params.sortBy,
+      params.sortOrder,
+    );
+    return data;
+  },
+  updateUserStatus: async (
+    userId: string,
+    payload: UpdateUserStatusRequest,
+  ): Promise<AdminUserSummary> => {
+    const { data } = await sdkAdminApi.updateAdminUserStatus(userId, payload);
+    return data;
   },
 };

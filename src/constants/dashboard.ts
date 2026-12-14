@@ -5,17 +5,22 @@ export const DASHBOARD_COPY = {
   navGroups: {
     overview: 'OVERVIEW',
     logs: 'LOGS',
+    admin: 'ADMINISTRATION',
   },
   navItems: {
     overview: 'Overview',
     files: 'Uploaded Files',
     entries: 'Log Entries',
+    adminOverview: 'Platform Metrics',
+    adminUsers: 'User Management',
   },
   breadcrumbs: {
     overview: 'OVERVIEW / DASHBOARD',
     files: 'LOGS / UPLOADED FILES',
     entries: 'LOGS / LOG ENTRIES',
     fileDetail: 'LOGS / FILE INVESTIGATION',
+    adminOverview: 'ADMINISTRATION / PLATFORM METRICS',
+    adminUsers: 'ADMINISTRATION / USER MANAGEMENT',
   },
   titles: {
     overviewPrefix: 'Welcome back,',
@@ -29,6 +34,12 @@ export const DASHBOARD_COPY = {
     fileDetail: 'File Investigation',
     fileDetailSubtitle:
       'Inspect parsed entries, severity distribution, and malformed lines for this file.',
+    adminOverview: 'Platform Metrics',
+    adminOverviewSubtitle:
+      'Monitor platform-wide user accounts, ingestion volume, and worker processing health.',
+    adminUsers: 'User Management',
+    adminUsersSubtitle:
+      'Search, filter, and manage user account access across the LogLens platform.',
   },
   topBar: {
     uploadButton: 'Upload log',

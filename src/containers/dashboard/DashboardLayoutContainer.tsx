@@ -62,6 +62,22 @@ export function DashboardLayoutContainer(): ReactElement {
       };
     }
 
+    if (location.pathname === APP_ROUTES.dashboardAdmin) {
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.adminOverview,
+        title: DASHBOARD_COPY.titles.adminOverview,
+        subtitle: DASHBOARD_COPY.titles.adminOverviewSubtitle,
+      };
+    }
+
+    if (location.pathname === APP_ROUTES.dashboardAdminUsers) {
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.adminUsers,
+        title: DASHBOARD_COPY.titles.adminUsers,
+        subtitle: DASHBOARD_COPY.titles.adminUsersSubtitle,
+      };
+    }
+
     return {
       breadcrumb: DASHBOARD_COPY.breadcrumbs.fileDetail,
       title: DASHBOARD_COPY.titles.fileDetail,
@@ -101,6 +117,8 @@ export function DashboardLayoutContainer(): ReactElement {
     [handleOpenUpload],
   );
 
+  const showUploadButton = !location.pathname.startsWith(APP_ROUTES.dashboardAdmin);
+
   return (
     <DashboardLayoutView
       currentPath={location.pathname}
@@ -111,6 +129,7 @@ export function DashboardLayoutContainer(): ReactElement {
       subtitle={headerMeta.subtitle}
       mobileMenuOpen={mobileMenuOpen}
       isSignOutDialogOpen={isSignOutDialogOpen}
+      showUploadButton={showUploadButton}
       onOpenUpload={handleOpenUpload}
       onOpenMobileMenu={() => {
         setMobileMenuOpen(true);

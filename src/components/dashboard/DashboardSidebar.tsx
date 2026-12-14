@@ -1,8 +1,8 @@
-import { FileText, LayoutGrid, ScrollText, Terminal, X } from 'lucide-react';
+import { FileText, LayoutGrid, ScrollText, ShieldCheck, Terminal, Users, X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { UserProfile } from '@/api/sdk';
+import { type UserProfile, UserProfileRoleEnum } from '@/api/sdk';
 import { AppButton } from '@/components/common/AppButton';
 import { SidebarProfileCard } from '@/components/dashboard/SidebarProfileCard';
 import { DASHBOARD_COPY } from '@/constants/dashboard';
@@ -30,11 +30,23 @@ export function DashboardSidebar({
   const isOverviewActive = currentPath === APP_ROUTES.dashboard;
   const isFilesActive = currentPath.startsWith(APP_ROUTES.dashboardFiles);
   const isEntriesActive = currentPath === APP_ROUTES.dashboardEntries;
+  const isAdminOverviewActive = currentPath === APP_ROUTES.dashboardAdmin;
+  const isAdminUsersActive = currentPath === APP_ROUTES.dashboardAdminUsers;
+  const isSuperAdmin = user?.role === UserProfileRoleEnum.SuperAdmin;
 
   const navLinkClass = (active: boolean): string =>
     active
       ? 'bg-surface-elevated border-hairline text-ink flex items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium'
       : 'text-ink-muted hover:text-ink hover:bg-surface-elevated/60 flex items-center justify-between rounded-lg border border-transparent px-3 py-2 text-sm font-medium';
+
+  const overviewNavLink = (
+    <Link to={APP_ROUTES.dashboard} onClick={onNavigate} className={navLinkClass(isOverviewActive)}>
+      <span className="flex items-center gap-2.5">
+        <LayoutGrid className="h-4 w-4" />
+        <span>{DASHBOARD_COPY.navItems.overview}</span>
+      </span>
+    </Link>
+  );
 
   return (
     <aside className="bg-surface border-hairline flex h-full w-64 flex-col justify-between border-r px-3.5 py-4">
@@ -73,26 +85,46 @@ export function DashboardSidebar({
         </div>
 
         <nav className="space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
-              {DASHBOARD_COPY.navGroups.overview}
-            </p>
-            <Link
-              to={APP_ROUTES.dashboard}
-              onClick={onNavigate}
-              className={navLinkClass(isOverviewActive)}
-            >
-              <span className="flex items-center gap-2.5">
-                <LayoutGrid className="h-4 w-4" />
-                <span>{DASHBOARD_COPY.navItems.overview}</span>
-              </span>
-            </Link>
-          </div>
+          {isSuperAdmin ? (
+            <div className="space-y-1.5">
+              <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
+                {DASHBOARD_COPY.navGroups.admin}
+              </p>
+              <Link
+                to={APP_ROUTES.dashboardAdmin}
+                onClick={onNavigate}
+                className={navLinkClass(isAdminOverviewActive)}
+              >
+                <span className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{DASHBOARD_COPY.navItems.adminOverview}</span>
+                </span>
+              </Link>
+              <Link
+                to={APP_ROUTES.dashboardAdminUsers}
+                onClick={onNavigate}
+                className={navLinkClass(isAdminUsersActive)}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Users className="h-4 w-4" />
+                  <span>{DASHBOARD_COPY.navItems.adminUsers}</span>
+                </span>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
+                {DASHBOARD_COPY.navGroups.overview}
+              </p>
+              {overviewNavLink}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <p className="text-ink-subtle px-3 text-[11px] font-semibold tracking-wider uppercase">
               {DASHBOARD_COPY.navGroups.logs}
             </p>
+            {isSuperAdmin ? overviewNavLink : null}
             <Link
               to={APP_ROUTES.dashboardFiles}
               onClick={onNavigate}
