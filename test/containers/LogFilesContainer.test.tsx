@@ -8,6 +8,7 @@ import {
   LogFileSummaryProcessingStatusEnum,
 } from '@/api/sdk';
 import {
+  DATE_RANGE_COPY,
   LOG_FILES_COPY,
   PAGINATION_COPY,
   PROCESSING_STATUS_LABELS,
@@ -17,6 +18,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { LogFilesContainer } from '@/containers/logFiles/LogFilesContainer';
 import * as useLogMutationsModule from '@/hooks/useLogMutations';
 import * as useLogQueriesModule from '@/hooks/useLogQueries';
+import { toDayKey, toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
 jest.mock('@/hooks/useLogQueries');
 jest.mock('@/hooks/useLogMutations');
@@ -131,6 +133,23 @@ describe('LogFilesContainer', () => {
       screen.getByRole('option', {
         name: LOG_FILES_COPY.sortLabels[ListLogFilesSortByEnum.OriginalFilename],
       }),
+    );
+
+    // Date range filter select & clear
+    const today = new Date();
+    const todayKey = toDayKey(today);
+    fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.ariaLabel }));
+    fireEvent.click(screen.getByRole('button', { name: todayKey }));
+    fireEvent.click(screen.getByRole('button', { name: todayKey }));
+    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        fromDate: toFromDateIso(today),
+        toDate: toToDateIso(today),
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.clearAria }));
+    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fromDate: undefined, toDate: undefined }),
     );
 
     fireEvent.click(

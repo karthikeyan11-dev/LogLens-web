@@ -16,10 +16,15 @@ import {
   LogFileSummaryProcessingStatusEnum,
   type LoggersResponse,
 } from '@/api/sdk';
-import { LOG_POLL_INTERVAL_MS, LOGGERS_DEFAULT_LIMIT } from '@/constants/logs';
+import {
+  LOG_FILES_FILTER_LIMIT,
+  LOG_POLL_INTERVAL_MS,
+  LOGGERS_DEFAULT_LIMIT,
+} from '@/constants/logs';
 
 export const LOG_QUERY_KEYS = {
   files: (params: ListLogFilesParams) => ['logs', 'files', params] as const,
+  filesInfinite: (search?: string) => ['logs', 'files-infinite', search ?? ''] as const,
   filesRoot: ['logs', 'files'] as const,
   fileDetail: (fileId: string) => ['logs', 'file', fileId] as const,
   entriesRoot: ['logs', 'entries'] as const,
@@ -52,6 +57,23 @@ export const useLogFilesQuery = (params: ListLogFilesParams = {}) =>
         ? LOG_POLL_INTERVAL_MS
         : false;
     },
+  });
+
+export const useInfiniteLogFilesQuery = (search?: string, enabled = true) =>
+  useInfiniteQuery<LogFileListResponse>({
+    queryKey: LOG_QUERY_KEYS.filesInfinite(search),
+    initialPageParam: undefined as string | undefined,
+    enabled,
+    queryFn: ({ pageParam }) => {
+      const trimmedSearch = search?.trim();
+      return logsApi.listLogFiles({
+        cursor: typeof pageParam === 'string' ? pageParam : undefined,
+        limit: LOG_FILES_FILTER_LIMIT,
+        search: trimmedSearch && trimmedSearch.length > 0 ? trimmedSearch : undefined,
+      });
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.pageInfo.hasNextPage ? (lastPage.pageInfo.nextCursor ?? undefined) : undefined,
   });
 
 export const useLogFileQuery = (fileId: string) =>

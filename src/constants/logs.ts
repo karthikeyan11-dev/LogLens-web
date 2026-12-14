@@ -17,6 +17,7 @@ export const LOG_ENTRIES_LIMIT_VALUES = [
   ListAllLogEntriesLimitEnum.NUMBER_100,
 ] as const;
 export const LOGGERS_DEFAULT_LIMIT = 15;
+export const LOG_FILES_FILTER_LIMIT = 15;
 export const ERROR_GROUPS_DEFAULT_LIMIT = 5;
 export const SEARCH_DEBOUNCE_MS = 500;
 export const LOG_UPLOAD_MAX_SIZE_MB = 10;
@@ -102,6 +103,11 @@ export const LOG_ENTRIES_COPY = {
   loggerSearchPlaceholder: 'Search loggers...',
   loggerLoadingMoreLabel: 'Loading more loggers...',
   loggerEmptySearchLabel: 'No matching loggers',
+  allFilesOption: 'All files',
+  fileFilterAria: 'Filter by file',
+  fileSearchPlaceholder: 'Search files...',
+  fileLoadingMoreLabel: 'Loading more files...',
+  fileEmptySearchLabel: 'No matching files',
   severityAllOption: 'All severities',
   malformedAllOption: 'All entries',
   malformedOnlyOption: 'Malformed only',
@@ -191,4 +197,35 @@ export const COMMON_UI_COPY = {
   errorTitle: 'Unable to load data',
   fileErrorTitle: 'Unable to load log file summary',
   retryLabel: 'Retry',
+} as const;
+
+export const DATE_RANGE_COPY = {
+  placeholder: 'Date range',
+  ariaLabel: 'Filter by date range',
+  clearAria: 'Clear date range',
+  prevMonthAria: 'Previous month',
+  nextMonthAria: 'Next month',
+  prevYearsAria: 'Previous years',
+  nextYearsAria: 'Next years',
+  selectYearAria: 'Select year',
+  clearLabel: 'Clear',
+  applyHint: 'Click a date twice for a single day',
+  helpAria: 'How date range selection works',
+  helpTooltip:
+    'Click a start date and an end date to filter a range. To filter a single day, click the same date twice.',
+  weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const,
+  months: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ] as const,
 } as const;
