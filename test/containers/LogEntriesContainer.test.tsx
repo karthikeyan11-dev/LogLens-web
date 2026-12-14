@@ -18,12 +18,42 @@ import {
 } from '@/constants/logs';
 import { APP_ROUTES } from '@/constants/routes';
 import { LogEntriesContainer } from '@/containers/logEntries/LogEntriesContainer';
-import * as useLogMutationsModule from '@/hooks/useLogMutations';
-import * as useLogQueriesModule from '@/hooks/useLogQueries';
 import { toDayKey, toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
-jest.mock('@/hooks/useLogQueries');
-jest.mock('@/hooks/useLogMutations');
+const mockUseInfiniteLogFilesQuery = jest.fn();
+const mockUseFileAnalyticsQuery = jest.fn();
+const mockUseFileErrorGroupsQuery = jest.fn();
+const mockUseLogFileQuery = jest.fn();
+const mockUseInfiniteLogEntryLoggersQuery = jest.fn();
+const mockUseLogEntriesQuery = jest.fn();
+const mockUseExportLogFileCsvMutation = jest.fn();
+
+jest.mock('@/hooks/useLogQueries', () => ({
+  get useInfiniteLogFilesQuery() {
+    return mockUseInfiniteLogFilesQuery;
+  },
+  get useFileAnalyticsQuery() {
+    return mockUseFileAnalyticsQuery;
+  },
+  get useFileErrorGroupsQuery() {
+    return mockUseFileErrorGroupsQuery;
+  },
+  get useLogFileQuery() {
+    return mockUseLogFileQuery;
+  },
+  get useInfiniteLogEntryLoggersQuery() {
+    return mockUseInfiniteLogEntryLoggersQuery;
+  },
+  get useLogEntriesQuery() {
+    return mockUseLogEntriesQuery;
+  },
+}));
+
+jest.mock('@/hooks/useLogMutations', () => ({
+  get useExportLogFileCsvMutation() {
+    return mockUseExportLogFileCsvMutation;
+  },
+}));
 
 describe('LogEntriesContainer', () => {
   const refetchEntries = jest.fn();
@@ -36,7 +66,7 @@ describe('LogEntriesContainer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValue({
+    mockUseInfiniteLogFilesQuery.mockReturnValue({
       data: {
         pages: [
           {
@@ -52,26 +82,26 @@ describe('LogEntriesContainer', () => {
       hasNextPage: true,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextFilesPage,
-    } as never);
-    jest.mocked(useLogMutationsModule.useExportLogFileCsvMutation).mockReturnValue({
+    });
+    mockUseExportLogFileCsvMutation.mockReturnValue({
       isPending: false,
       mutate: exportCsvMutate,
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+    });
+    mockUseFileAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
       refetch: refetchAnalytics,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+    });
+    mockUseFileErrorGroupsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
       refetch: refetchErrorGroups,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+    });
+    mockUseFileAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -103,8 +133,8 @@ describe('LogEntriesContainer', () => {
           },
         ],
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+    });
+    mockUseFileErrorGroupsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -129,23 +159,23 @@ describe('LogEntriesContainer', () => {
         total: 10,
         hasMore: true,
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+    });
+    mockUseLogFileQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
       refetch: refetchFile,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useInfiniteLogEntryLoggersQuery).mockReturnValue({
+    });
+    mockUseInfiniteLogEntryLoggersQuery.mockReturnValue({
       data: {
         pages: [{ loggers: ['billing', 'nginx'], page: 1, limit: 15, total: 20, hasMore: true }],
       },
       hasNextPage: true,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextLoggersPage,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogEntriesQuery).mockReturnValue({
+    });
+    mockUseLogEntriesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: false,
@@ -174,7 +204,7 @@ describe('LogEntriesContainer', () => {
         ],
         pageInfo: { limit: 20, nextCursor: 'next-entry-cursor', hasNextPage: true },
       },
-    } as never);
+    });
   });
 
   it('renders log entries, filters, paginates, opens/closes drawer, and resets filters', () => {
@@ -195,22 +225,22 @@ describe('LogEntriesContainer', () => {
 
     // Pagination forward, backward, and direct page jump
     fireEvent.click(screen.getByText(PAGINATION_COPY.nextLabel));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ cursor: 'next-entry-cursor' }),
     );
     fireEvent.click(screen.getByRole('button', { name: `${PAGINATION_COPY.pageAriaPrefix} 1` }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ cursor: undefined }),
     );
     fireEvent.click(screen.getByRole('button', { name: `${PAGINATION_COPY.pageAriaPrefix} 2` }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ cursor: 'next-entry-cursor' }),
     );
     fireEvent.click(screen.getByText(PAGINATION_COPY.previousLabel));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ cursor: undefined }),
     );
@@ -220,14 +250,14 @@ describe('LogEntriesContainer', () => {
     fireEvent.change(screen.getByPlaceholderText(LOG_ENTRIES_COPY.searchPlaceholder), {
       target: { value: 'deadlock' },
     });
-    expect(useLogQueriesModule.useLogEntriesQuery).not.toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).not.toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ search: 'deadlock' }),
     );
     act(() => {
       jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ search: 'deadlock' }),
     );
@@ -238,10 +268,7 @@ describe('LogEntriesContainer', () => {
     act(() => {
       jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
-    expect(useLogQueriesModule.useInfiniteLogEntryLoggersQuery).toHaveBeenLastCalledWith(
-      undefined,
-      'bill',
-    );
+    expect(mockUseInfiniteLogEntryLoggersQuery).toHaveBeenLastCalledWith(undefined, 'bill');
     const scrollArea = screen.getByRole('listbox').querySelector('.overflow-y-auto');
     if (scrollArea) {
       fireEvent.scroll(scrollArea);
@@ -291,9 +318,9 @@ describe('LogEntriesContainer', () => {
       jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
     jest.useRealTimers();
-    expect(useLogQueriesModule.useInfiniteLogFilesQuery).toHaveBeenLastCalledWith('api', true);
+    expect(mockUseInfiniteLogFilesQuery).toHaveBeenLastCalledWith('api', true);
     fireEvent.click(screen.getByRole('option', { name: 'api.log' }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ fileId: 'f1' }),
     );
@@ -310,7 +337,7 @@ describe('LogEntriesContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.ariaLabel }));
     fireEvent.click(screen.getByRole('button', { name: todayKey }));
     fireEvent.click(screen.getByRole('button', { name: todayKey }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({
         fromDate: toFromDateIso(today),
@@ -321,40 +348,40 @@ describe('LogEntriesContainer', () => {
     // Page-size selector (20 -> 50 -> 100 -> 20)
     fireEvent.click(screen.getByRole('button', { name: PAGINATION_COPY.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: `50 ${PAGINATION_COPY.limitSuffix}` }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ limit: 50 }),
     );
     fireEvent.click(screen.getByRole('button', { name: PAGINATION_COPY.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: `100 ${PAGINATION_COPY.limitSuffix}` }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ limit: 100 }),
     );
     fireEvent.click(screen.getByRole('button', { name: PAGINATION_COPY.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: `20 ${PAGINATION_COPY.limitSuffix}` }));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ limit: 20 }),
     );
 
     // Fallback label when selectedFileId is not in current fileOptions page
-    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValueOnce({
+    mockUseInfiniteLogFilesQuery.mockReturnValueOnce({
       data: undefined,
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextFilesPage,
-    } as never);
+    });
     fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.clearAria }));
     fireEvent.click(screen.getByText(LOG_ENTRIES_COPY.clearFiltersLabel));
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       undefined,
       expect.objectContaining({ search: undefined, logger: undefined, severity: undefined }),
     );
   });
 
   it('supports file-scoped investigation, error retries, and back navigation', () => {
-    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+    mockUseFileAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -386,8 +413,8 @@ describe('LogEntriesContainer', () => {
           },
         ],
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+    });
+    mockUseFileErrorGroupsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -412,8 +439,8 @@ describe('LogEntriesContainer', () => {
         total: 10,
         hasMore: true,
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+    });
+    mockUseLogFileQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -442,7 +469,7 @@ describe('LogEntriesContainer', () => {
         processedAt: null,
         createdAt: '2026-12-13T10:00:00Z',
       },
-    } as never);
+    });
 
     const { unmount } = render(
       <MemoryRouter initialEntries={['/dashboard/files/f1']}>
@@ -463,14 +490,14 @@ describe('LogEntriesContainer', () => {
     fireEvent.click(
       screen.getByRole('button', { name: LOG_ENTRIES_COPY.analytics.filterGroupAction }),
     );
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       'f1',
       expect.objectContaining({ fingerprint: 'fp-123' }),
     );
     fireEvent.click(
       screen.getByRole('button', { name: LOG_ENTRIES_COPY.analytics.activeGroupAction }),
     );
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       'f1',
       expect.objectContaining({ fingerprint: undefined }),
     );
@@ -480,7 +507,7 @@ describe('LogEntriesContainer', () => {
     fireEvent.click(
       screen.getByRole('button', { name: new RegExp(LOG_ENTRIES_COPY.clearFingerprintLabel) }),
     );
-    expect(useLogQueriesModule.useLogEntriesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogEntriesQuery).toHaveBeenLastCalledWith(
       'f1',
       expect.objectContaining({ fingerprint: undefined }),
     );
@@ -490,7 +517,7 @@ describe('LogEntriesContainer', () => {
     if (nextButtons[0]) {
       fireEvent.click(nextButtons[0]);
     }
-    expect(useLogQueriesModule.useFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
+    expect(mockUseFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
       page: 2,
       limit: ERROR_GROUPS_DEFAULT_LIMIT,
     });
@@ -498,7 +525,7 @@ describe('LogEntriesContainer', () => {
     if (prevButtons[0]) {
       fireEvent.click(prevButtons[0]);
     }
-    expect(useLogQueriesModule.useFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
+    expect(mockUseFileErrorGroupsQuery).toHaveBeenLastCalledWith('f1', {
       page: 1,
       limit: ERROR_GROUPS_DEFAULT_LIMIT,
     });
@@ -508,47 +535,47 @@ describe('LogEntriesContainer', () => {
     unmount();
 
     // Error states for file summary, analytics, error groups, and entries
-    jest.mocked(useLogQueriesModule.useInfiniteLogFilesQuery).mockReturnValue({
+    mockUseInfiniteLogFilesQuery.mockReturnValue({
       data: undefined,
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextFilesPage,
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+    });
+    mockUseFileAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: true,
       error: new Error('Analytics fetch error'),
       refetch: refetchAnalytics,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+    });
+    mockUseFileErrorGroupsQuery.mockReturnValue({
       isLoading: false,
       isError: true,
       error: new Error('Error groups fetch error'),
       refetch: refetchErrorGroups,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useInfiniteLogEntryLoggersQuery).mockReturnValue({
+    });
+    mockUseInfiniteLogEntryLoggersQuery.mockReturnValue({
       data: undefined,
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextLoggersPage,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+    });
+    mockUseLogFileQuery.mockReturnValue({
       isLoading: false,
       isError: true,
       error: new Error('File summary error'),
       refetch: refetchFile,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogEntriesQuery).mockReturnValue({
+    });
+    mockUseLogEntriesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: true,
       error: new Error('Entries fetch error'),
       refetch: refetchEntries,
       data: undefined,
-    } as never);
+    });
 
     const { unmount: unmountFileErrors } = render(
       <MemoryRouter initialEntries={['/dashboard/files/f1']}>
@@ -569,7 +596,7 @@ describe('LogEntriesContainer', () => {
     unmountFileErrors();
 
     // Error states for analytics and error groups when fileSummary is loaded
-    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+    mockUseLogFileQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -598,15 +625,15 @@ describe('LogEntriesContainer', () => {
         processedAt: null,
         createdAt: '2026-12-13T10:00:00Z',
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogEntriesQuery).mockReturnValue({
+    });
+    mockUseLogEntriesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: false,
       error: null,
       refetch: refetchEntries,
       data: { items: [], pageInfo: { limit: 20, nextCursor: null, hasNextPage: false } },
-    } as never);
+    });
 
     const { unmount: unmountAnalyticsErrors } = render(
       <MemoryRouter initialEntries={['/dashboard/files/f1']}>
@@ -625,7 +652,7 @@ describe('LogEntriesContainer', () => {
     unmountAnalyticsErrors();
 
     // Defensive: hasNextPage true with null nextCursor
-    jest.mocked(useLogQueriesModule.useFileAnalyticsQuery).mockReturnValue({
+    mockUseFileAnalyticsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -657,8 +684,8 @@ describe('LogEntriesContainer', () => {
           },
         ],
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useFileErrorGroupsQuery).mockReturnValue({
+    });
+    mockUseFileErrorGroupsQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
@@ -683,23 +710,23 @@ describe('LogEntriesContainer', () => {
         total: 10,
         hasMore: true,
       },
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFileQuery).mockReturnValue({
+    });
+    mockUseLogFileQuery.mockReturnValue({
       isLoading: false,
       isError: false,
       error: null,
       refetch: refetchFile,
       data: undefined,
-    } as never);
-    jest.mocked(useLogQueriesModule.useInfiniteLogEntryLoggersQuery).mockReturnValue({
+    });
+    mockUseInfiniteLogEntryLoggersQuery.mockReturnValue({
       data: {
         pages: [{ loggers: ['billing', 'nginx'], page: 1, limit: 15, total: 2, hasMore: false }],
       },
       hasNextPage: false,
       isFetchingNextPage: false,
       fetchNextPage: fetchNextLoggersPage,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogEntriesQuery).mockReturnValue({
+    });
+    mockUseLogEntriesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: false,
@@ -728,7 +755,7 @@ describe('LogEntriesContainer', () => {
         ],
         pageInfo: { limit: 20, nextCursor: null, hasNextPage: true },
       },
-    } as never);
+    });
     render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboardEntries]}>
         <Routes>

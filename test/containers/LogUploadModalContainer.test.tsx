@@ -2,9 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { LOG_UPLOAD_COPY } from '@/constants/logs';
 import { LogUploadModalContainer } from '@/containers/logUpload/LogUploadModalContainer';
-import * as useLogMutationsModule from '@/hooks/useLogMutations';
 
-jest.mock('@/hooks/useLogMutations');
+const mockUseUploadLogFileMutation = jest.fn();
+
+jest.mock('@/hooks/useLogMutations', () => ({
+  get useUploadLogFileMutation() {
+    return mockUseUploadLogFileMutation;
+  },
+}));
 
 describe('LogUploadModalContainer', () => {
   const mutate = jest.fn();
@@ -12,10 +17,10 @@ describe('LogUploadModalContainer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(useLogMutationsModule.useUploadLogFileMutation).mockReturnValue({
+    mockUseUploadLogFileMutation.mockReturnValue({
       mutate,
       isPending: false,
-    } as never);
+    });
   });
 
   it('validates file extension, handles empty selection, and closes on success', () => {

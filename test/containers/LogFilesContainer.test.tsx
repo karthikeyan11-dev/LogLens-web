@@ -16,12 +16,22 @@ import {
 } from '@/constants/logs';
 import { APP_ROUTES } from '@/constants/routes';
 import { LogFilesContainer } from '@/containers/logFiles/LogFilesContainer';
-import * as useLogMutationsModule from '@/hooks/useLogMutations';
-import * as useLogQueriesModule from '@/hooks/useLogQueries';
 import { toDayKey, toFromDateIso, toToDateIso } from '@/utils/dateRange';
 
-jest.mock('@/hooks/useLogQueries');
-jest.mock('@/hooks/useLogMutations');
+const mockUseLogFilesQuery = jest.fn();
+const mockUseDeleteLogFileMutation = jest.fn();
+
+jest.mock('@/hooks/useLogQueries', () => ({
+  get useLogFilesQuery() {
+    return mockUseLogFilesQuery;
+  },
+}));
+
+jest.mock('@/hooks/useLogMutations', () => ({
+  get useDeleteLogFileMutation() {
+    return mockUseDeleteLogFileMutation;
+  },
+}));
 
 describe('LogFilesContainer', () => {
   const deleteMutate = jest.fn();
@@ -29,11 +39,11 @@ describe('LogFilesContainer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(useLogMutationsModule.useDeleteLogFileMutation).mockReturnValue({
+    mockUseDeleteLogFileMutation.mockReturnValue({
       mutate: deleteMutate,
       isPending: false,
-    } as never);
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    });
+    mockUseLogFilesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: false,
@@ -68,7 +78,7 @@ describe('LogFilesContainer', () => {
         ],
         pageInfo: { limit: 20, nextCursor: 'cursor-2', hasNextPage: true },
       },
-    } as never);
+    });
   });
 
   it('supports search, filters, sorting, cursor pagination, inspect, and delete flows', () => {
@@ -85,19 +95,19 @@ describe('LogFilesContainer', () => {
 
     // Pagination forward, backward, and direct page jump
     fireEvent.click(screen.getByText(PAGINATION_COPY.nextLabel));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ cursor: 'cursor-2' }),
     );
     fireEvent.click(screen.getByRole('button', { name: `${PAGINATION_COPY.pageAriaPrefix} 1` }));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ cursor: undefined }),
     );
     fireEvent.click(screen.getByRole('button', { name: `${PAGINATION_COPY.pageAriaPrefix} 2` }));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ cursor: 'cursor-2' }),
     );
     fireEvent.click(screen.getByText(PAGINATION_COPY.previousLabel));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ cursor: undefined }),
     );
 
@@ -106,13 +116,13 @@ describe('LogFilesContainer', () => {
     fireEvent.change(screen.getByPlaceholderText(LOG_FILES_COPY.searchPlaceholder), {
       target: { value: 'prod' },
     });
-    expect(useLogQueriesModule.useLogFilesQuery).not.toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).not.toHaveBeenLastCalledWith(
       expect.objectContaining({ search: 'prod' }),
     );
     act(() => {
       jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: 'prod' }),
     );
     jest.useRealTimers();
@@ -141,14 +151,14 @@ describe('LogFilesContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.ariaLabel }));
     fireEvent.click(screen.getByRole('button', { name: todayKey }));
     fireEvent.click(screen.getByRole('button', { name: todayKey }));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({
         fromDate: toFromDateIso(today),
         toDate: toToDateIso(today),
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: DATE_RANGE_COPY.clearAria }));
-    expect(useLogQueriesModule.useLogFilesQuery).toHaveBeenLastCalledWith(
+    expect(mockUseLogFilesQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ fromDate: undefined, toDate: undefined }),
     );
 
@@ -182,14 +192,14 @@ describe('LogFilesContainer', () => {
     unmount();
 
     // Error & retry state
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    mockUseLogFilesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: true,
       error: new Error('Files fetch failed'),
       refetch,
       data: undefined,
-    } as never);
+    });
     render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboardFiles]}>
         <Routes>
@@ -203,7 +213,7 @@ describe('LogFilesContainer', () => {
     unmount();
 
     // Defensive: hasNextPage true with null nextCursor does not push undefined
-    jest.mocked(useLogQueriesModule.useLogFilesQuery).mockReturnValue({
+    mockUseLogFilesQuery.mockReturnValue({
       isLoading: false,
       isFetching: false,
       isError: false,
@@ -238,7 +248,7 @@ describe('LogFilesContainer', () => {
         ],
         pageInfo: { limit: 20, nextCursor: null, hasNextPage: true },
       },
-    } as never);
+    });
     render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboardFiles]}>
         <Routes>
