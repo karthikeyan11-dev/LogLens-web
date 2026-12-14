@@ -138,6 +138,9 @@ export const LOG_ENTRIES_COPY = {
   clearFingerprintLabel: 'Clear pattern',
   analytics: {
     severityTitle: 'Severity Distribution',
+    severityHelpAria: 'About File Severity Distribution',
+    severityHelpTooltip:
+      'Aggregates parsed severity counts and parse health for this specific log file, including malformed and untimestamped line totals.',
     untimestampedPrefix: 'Untimestamped entries:',
     parsedPrefix: 'Parsed:',
     malformedPrefix: 'Malformed:',

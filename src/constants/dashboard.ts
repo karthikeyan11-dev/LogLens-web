@@ -76,8 +76,20 @@ export const DASHBOARD_COPY = {
     emptyRecentDescription:
       'Upload a .log or .txt file to start asynchronous parsing and investigation.',
     timelineTitle: 'ACTIVITY TIMELINE',
+    timelineHelpAria: 'About Activity Timeline',
+    timelineHelpTooltip:
+      'Aggregates timestamped log entries across all uploaded files in your workspace, stacked by severity. Hover any bar for the exact per-severity counts.',
+    timelineXAxisLabel: 'X-Axis: Log Timestamp (UTC)',
+    timelineXAxisHelpAria: 'How X-axis time is calculated',
+    timelineXAxisHelpTooltip:
+      'Shows the actual timestamp recorded inside each log line (not upload or parse time), truncated to UTC hourly or daily buckets. Lines without a valid timestamp are counted under Untimestamped.',
     timelineHourlyLabel: 'Hourly UTC',
     timelineDailyLabel: 'Daily UTC',
+    timelineCleanRateSuffix: 'non-error',
+    timelinePeakPrefix: 'PEAK',
+    timelineEntriesSuffix: 'entries',
+    timelineMalformedPrefix: 'MALFORMED',
+    timelineUntimestampedPrefix: 'UNTIMESTAMPED',
     timelineEmptyTitle: 'No timestamped activity yet',
     timelineEmptyDescription: 'Upload a log file with timestamps to view activity distribution.',
     timelineLegend: {
@@ -85,6 +97,19 @@ export const DASHBOARD_COPY = {
       warnings: 'Warnings',
       info: 'Info',
       other: 'Other',
+    },
+    severityCard: {
+      title: 'SEVERITY DISTRIBUTION',
+      helpAria: 'About Severity Distribution',
+      helpTooltip:
+        'Aggregates parsed severity counts and parse health across all uploaded files in your workspace. Click any severity row to inspect matching entries.',
+      cleanBadgeSuffix: 'clean parse',
+      unitLabel: 'entries',
+      emptyTitle: 'No parsed severity data yet',
+      emptyDescription: 'Upload a log file to inspect severity breakdown and parse health.',
+      malformedPrefix: 'Malformed lines:',
+      malformedCleanHint: 'All lines parsed cleanly across uploaded files.',
+      malformedIssuesHint: 'Inspect malformed lines in Log Entries.',
     },
   },
 } as const;

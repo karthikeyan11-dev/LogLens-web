@@ -74,6 +74,7 @@ export function LogFilesTable({
               onClick={() => {
                 onInspectFile(file.id);
               }}
+              className="border-brand/35!"
             >
               {LOG_FILES_COPY.inspectAction}
             </AppButton>
@@ -83,7 +84,7 @@ export function LogFilesTable({
               onClick={() => {
                 onRequestDelete(file);
               }}
-              className="text-ink-subtle hover:text-badge-danger rounded-md p-1.5"
+              className="text-ink-subtle hover:bg-badge-danger-surface/60 hover:text-badge-danger! rounded-md p-1.5 transition-colors"
             >
               <Trash2 className="h-4 w-4" />
             </AppButton>

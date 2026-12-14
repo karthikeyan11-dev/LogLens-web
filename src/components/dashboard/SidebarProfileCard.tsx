@@ -40,7 +40,7 @@ export function SidebarProfileCard({ user, onSignOut }: SidebarProfileCardProps)
         variant="icon"
         ariaLabel={DASHBOARD_COPY.profile.signOutAria}
         onClick={onSignOut}
-        className="text-ink-subtle hover:text-ink shrink-0 rounded-md p-1.5"
+        className="text-ink-subtle hover:bg-badge-danger-surface/60 hover:text-badge-danger! shrink-0 rounded-md p-1.5 transition-colors"
       >
         <LogOut className="h-4 w-4" />
       </AppButton>
