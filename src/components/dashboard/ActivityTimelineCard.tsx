@@ -56,7 +56,7 @@ export function ActivityTimelineCard({
             <InfoTooltip
               ariaLabel={DASHBOARD_COPY.overview.timelineHelpAria}
               content={DASHBOARD_COPY.overview.timelineHelpTooltip}
-              align="left"
+              align="center"
             />
           </div>
           {analytics ? (

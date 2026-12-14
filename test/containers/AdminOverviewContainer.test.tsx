@@ -37,7 +37,7 @@ describe('AdminOverviewContainer', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByRole('status')).toHaveLength(4);
+    expect(screen.getAllByRole('status')).toHaveLength(6);
   });
 
   it('renders platform metrics and navigates to user management', () => {
@@ -80,8 +80,10 @@ describe('AdminOverviewContainer', () => {
     );
 
     expect(screen.getByText('25')).toBeTruthy();
-    expect(screen.getByText('50,000')).toBeTruthy();
+    expect(screen.getAllByText('50,000').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('2.00 MB')).toBeTruthy();
+    expect(screen.getByText(ADMIN_COPY.overview.charts.outcomesTitle)).toBeTruthy();
+    expect(screen.getByText(ADMIN_COPY.overview.charts.governanceTitle)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.overview.manageUsersAction }));
     expect(screen.getByText('Admin Users Page')).toBeTruthy();
