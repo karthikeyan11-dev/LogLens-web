@@ -1,4 +1,4 @@
-import { Check, Clock, Eye, RotateCcw } from 'lucide-react';
+import { Eye, Lock } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import {
@@ -9,7 +9,8 @@ import {
 import { AdminBadge, type AdminBadgeTone } from '@/components/admin/AdminBadge';
 import { AppButton } from '@/components/common/AppButton';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { ADMIN_COPY } from '@/constants/admin';
+import { ADMIN_COPY, ADMIN_INQUIRIES_TRANSITION_OPTIONS } from '@/constants/admin';
+import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
 import { formatDateTime } from '@/utils/formatters';
 
 export type AdminInquiriesTableProps = {
@@ -19,7 +20,10 @@ export type AdminInquiriesTableProps = {
   readonly onRetry: () => void;
   readonly isUpdatingId: string | null;
   readonly onInspect: (inquiry: ContactInquirySummary) => void;
-  readonly onUpdateStatus: (inquiryId: string, status: ContactInquirySummaryStatusEnum) => void;
+  readonly onRequestStatusUpdate: (
+    inquiry: ContactInquirySummary,
+    status: ContactInquirySummaryStatusEnum,
+  ) => void;
 };
 
 const STATUS_BADGE_MAP: Record<
@@ -47,7 +51,7 @@ export function AdminInquiriesTable({
   onRetry,
   isUpdatingId,
   onInspect,
-  onUpdateStatus,
+  onRequestStatusUpdate,
 }: AdminInquiriesTableProps): ReactElement {
   const columns: readonly DataTableColumn<ContactInquirySummary>[] = [
     {
@@ -110,6 +114,10 @@ export function AdminInquiriesTable({
       align: 'right',
       render: (inquiry) => {
         const isBusy = isUpdatingId === inquiry.id;
+        const transitionOptions = ADMIN_INQUIRIES_TRANSITION_OPTIONS[inquiry.status];
+        const rowIndex = inquiries.indexOf(inquiry);
+        const menuPlacement =
+          inquiries.length > 2 && rowIndex >= inquiries.length - 2 ? 'top' : 'bottom';
         return (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <AppButton
@@ -122,44 +130,24 @@ export function AdminInquiriesTable({
             >
               {ADMIN_COPY.inquiries.actions.inspect}
             </AppButton>
-            {inquiry.status === ContactInquirySummaryStatusEnum.Open ? (
-              <AppButton
-                variant="surface"
-                size="sm"
-                disabled={isBusy}
-                leftIcon={<Clock className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  onUpdateStatus(inquiry.id, ContactInquirySummaryStatusEnum.InReview);
-                }}
-              >
-                {ADMIN_COPY.inquiries.actions.markInReview}
-              </AppButton>
-            ) : null}
-            {inquiry.status !== ContactInquirySummaryStatusEnum.Resolved ? (
-              <AppButton
-                variant="surface"
-                size="sm"
-                disabled={isBusy}
-                leftIcon={<Check className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  onUpdateStatus(inquiry.id, ContactInquirySummaryStatusEnum.Resolved);
-                }}
-                className="border-badge-success/30 text-badge-success hover:bg-badge-success-surface"
-              >
-                {ADMIN_COPY.inquiries.actions.markResolved}
-              </AppButton>
+            {transitionOptions.length > 0 && !isBusy ? (
+              <div className="w-36 text-left">
+                <AppSelectContainer
+                  ariaLabel={`${ADMIN_COPY.inquiries.actions.statusSelectAriaLabel}: ${inquiry.subject}`}
+                  value={inquiry.status}
+                  selectedLabelOverride={ADMIN_COPY.inquiries.actions.statusSelectLabel}
+                  options={transitionOptions}
+                  menuPlacement={menuPlacement}
+                  onChange={(nextStatus) => {
+                    onRequestStatusUpdate(inquiry, nextStatus);
+                  }}
+                />
+              </div>
             ) : (
-              <AppButton
-                variant="surface"
-                size="sm"
-                disabled={isBusy}
-                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  onUpdateStatus(inquiry.id, ContactInquirySummaryStatusEnum.Open);
-                }}
-              >
-                {ADMIN_COPY.inquiries.actions.reopen}
-              </AppButton>
+              <span className="border-hairline bg-canvas text-ink-subtle inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium">
+                <Lock className="h-3 w-3" />
+                {ADMIN_COPY.inquiries.actions.finalizedLabel}
+              </span>
             )}
           </div>
         );

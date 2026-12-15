@@ -35,6 +35,20 @@ export const ADMIN_INQUIRIES_STATUS_OPTIONS: readonly {
   readonly label: string;
 }[] = [{ value: 'all', label: 'All' }, ...ADMIN_INQUIRIES_TRIAGE_OPTIONS] as const;
 
+export const ADMIN_INQUIRIES_TRANSITION_OPTIONS: Record<
+  ContactInquirySummaryStatusEnum,
+  readonly SelectOption<ContactInquirySummaryStatusEnum>[]
+> = {
+  [ContactInquirySummaryStatusEnum.Open]: [
+    { value: ContactInquirySummaryStatusEnum.InReview, label: 'In Review' },
+    { value: ContactInquirySummaryStatusEnum.Resolved, label: 'Resolved' },
+  ],
+  [ContactInquirySummaryStatusEnum.InReview]: [
+    { value: ContactInquirySummaryStatusEnum.Resolved, label: 'Resolved' },
+  ],
+  [ContactInquirySummaryStatusEnum.Resolved]: [],
+};
+
 export const ADMIN_INQUIRIES_CATEGORY_OPTIONS: readonly SelectOption[] = [
   { value: 'all', label: 'All topics' },
   { value: ContactInquirySummaryCategoryEnum.Discussion, label: 'Discussion' },
@@ -205,10 +219,21 @@ export const ADMIN_COPY = {
     },
     actions: {
       inspect: 'Inspect',
-      markInReview: 'In Review',
-      markResolved: 'Resolve',
-      reopen: 'Reopen',
+      statusSelectLabel: 'Update status',
+      statusSelectAriaLabel: 'Update inquiry triage status',
+      finalizedLabel: 'Finalized',
       close: 'Close',
+    },
+    confirmDialog: {
+      inReviewTitle: 'Move inquiry to In Review?',
+      inReviewMessagePrefix: 'This will mark',
+      inReviewMessageSuffix: 'as In Review. Once moved, it cannot be returned to Open.',
+      inReviewConfirm: 'Move to In Review',
+      resolvedTitle: 'Mark inquiry as Resolved?',
+      resolvedMessagePrefix: 'This will permanently mark',
+      resolvedMessageSuffix: 'as Resolved. Once resolved, this status cannot be undone.',
+      resolvedConfirm: 'Mark Resolved',
+      cancelLabel: 'Cancel',
     },
     emptyTitle: 'No inquiries or bug reports found',
     emptyDescription: 'Submissions from the landing page contact form will appear here for triage.',
