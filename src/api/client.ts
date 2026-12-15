@@ -2,6 +2,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import {
   AdminApi,
+  type AdminInquiryListResponse,
   type AdminMetricsResponse,
   type AdminUserListResponse,
   type AdminUserSummary,
@@ -9,10 +10,15 @@ import {
   type AuthResponse,
   type CheckEmailRequest,
   Configuration,
+  ContactApi,
+  type ContactInquirySummary,
   type ErrorGroupListResponse,
   type ErrorResponse,
   type ForgotPasswordRequest,
   type GetWorkspaceAnalyticsGranularityEnum,
+  type ListAdminInquiriesCategoryEnum,
+  type ListAdminInquiriesLimitEnum,
+  type ListAdminInquiriesStatusEnum,
   type ListAdminUsersLimitEnum,
   type ListAdminUsersRoleEnum,
   type ListAdminUsersSortByEnum,
@@ -38,6 +44,8 @@ import {
   type RefreshTokenRequest,
   type RegisterRequest,
   type ResetPasswordRequest,
+  type SubmitInquiryRequest,
+  type UpdateInquiryStatusRequest,
   type UpdateUserStatusRequest,
   type UserProfile,
   type VerifyOtpRequest,
@@ -102,6 +110,14 @@ export type ListAdminUsersParams = {
   readonly sortOrder?: ListAdminUsersSortOrderEnum | undefined;
 };
 
+export type ListAdminInquiriesParams = {
+  readonly page?: number | undefined;
+  readonly limit?: ListAdminInquiriesLimitEnum | undefined;
+  readonly category?: ListAdminInquiriesCategoryEnum | undefined;
+  readonly status?: ListAdminInquiriesStatusEnum | undefined;
+  readonly search?: string | undefined;
+};
+
 type CustomAxiosRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
@@ -117,6 +133,7 @@ const PUBLIC_AUTH_PATHS = [
   '/auth/verify-otp',
   '/auth/reset-password',
   '/auth/refresh',
+  '/contact',
 ];
 
 const apiBasePath = `${env.apiBaseUrl}/api`;
@@ -241,6 +258,7 @@ const sdkConfig = new Configuration({
 
 const sdkAdminApi = new AdminApi(sdkConfig, apiBasePath, apiClient);
 const sdkAuthApi = new AuthApi(sdkConfig, apiBasePath, apiClient);
+const sdkContactApi = new ContactApi(sdkConfig, apiBasePath, apiClient);
 const sdkLogsApi = new LogsApi(sdkConfig, apiBasePath, apiClient);
 
 export const extractApiErrorMessage = (error: unknown): string => {
@@ -430,6 +448,32 @@ export const adminApi = {
     payload: UpdateUserStatusRequest,
   ): Promise<AdminUserSummary> => {
     const { data } = await sdkAdminApi.updateAdminUserStatus(userId, payload);
+    return data;
+  },
+  listInquiries: async (
+    params: ListAdminInquiriesParams = {},
+  ): Promise<AdminInquiryListResponse> => {
+    const { data } = await sdkAdminApi.listAdminInquiries(
+      params.page,
+      params.limit,
+      params.category,
+      params.status,
+      params.search,
+    );
+    return data;
+  },
+  updateInquiryStatus: async (
+    inquiryId: string,
+    payload: UpdateInquiryStatusRequest,
+  ): Promise<ContactInquirySummary> => {
+    const { data } = await sdkAdminApi.updateAdminInquiryStatus(inquiryId, payload);
+    return data;
+  },
+};
+
+export const contactApi = {
+  submitInquiry: async (payload: SubmitInquiryRequest): Promise<ContactInquirySummary> => {
+    const { data } = await sdkContactApi.submitContactInquiry(payload);
     return data;
   },
 };

@@ -13,6 +13,7 @@ export const DASHBOARD_COPY = {
     entries: 'Log Entries',
     adminOverview: 'Platform Metrics',
     adminUsers: 'User Management',
+    adminInquiries: 'Inquiries & Bugs',
   },
   breadcrumbs: {
     overview: 'OVERVIEW / DASHBOARD',
@@ -21,6 +22,7 @@ export const DASHBOARD_COPY = {
     fileDetail: 'LOGS / FILE INVESTIGATION',
     adminOverview: 'ADMINISTRATION / PLATFORM METRICS',
     adminUsers: 'ADMINISTRATION / USER MANAGEMENT',
+    adminInquiries: 'ADMINISTRATION / INQUIRIES & BUGS',
   },
   titles: {
     overviewPrefix: 'Welcome back,',
@@ -40,6 +42,9 @@ export const DASHBOARD_COPY = {
     adminUsers: 'User Management',
     adminUsersSubtitle:
       'Search, filter, and manage user account access across the LogLens platform.',
+    adminInquiries: 'Inquiries & Bug Reports',
+    adminInquiriesSubtitle:
+      'Review product discussions and bug reports submitted from the LogLens landing page.',
   },
   topBar: {
     uploadButton: 'Upload log',

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { APP_ROUTES } from '@/constants/routes';
+import { AdminInquiriesContainer } from '@/containers/admin/AdminInquiriesContainer';
 import { AdminOverviewContainer } from '@/containers/admin/AdminOverviewContainer';
 import { AdminUsersContainer } from '@/containers/admin/AdminUsersContainer';
 import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
@@ -44,6 +45,10 @@ export function App(): ReactElement {
                     <Route
                       path={APP_ROUTES.dashboardAdminUsers}
                       element={<AdminUsersContainer />}
+                    />
+                    <Route
+                      path={APP_ROUTES.dashboardAdminInquiries}
+                      element={<AdminInquiriesContainer />}
                     />
                   </Route>
                 </Route>

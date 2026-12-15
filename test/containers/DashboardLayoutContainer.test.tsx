@@ -57,8 +57,8 @@ describe('DashboardLayoutContainer', () => {
     jest.mocked(useAuthModule.useAuth).mockReturnValue({
       user: {
         id: 'u1',
-        name: 'Kishore M',
-        email: 'kishore@loglens.dev',
+        name: 'Karthi M',
+        email: 'karthi@loglens.dev',
         role: 'USER',
         isActive: true,
         createdAt: '2026-12-13T10:00:00Z',
@@ -99,7 +99,7 @@ describe('DashboardLayoutContainer', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Kishore M')).toBeTruthy();
+    expect(screen.getByText('Karthi M')).toBeTruthy();
 
     // Mobile menu open & close
     fireEvent.click(screen.getByLabelText(DASHBOARD_COPY.topBar.openMenuAria));
@@ -223,7 +223,7 @@ describe('DashboardLayoutContainer', () => {
     expect(screen.getAllByText(DASHBOARD_COPY.titles.adminOverview).length).toBeGreaterThan(0);
     unmountAdminOverview();
 
-    render(
+    const { unmount: unmountAdminUsers } = render(
       <MemoryRouter initialEntries={[APP_ROUTES.dashboardAdminUsers]}>
         <Routes>
           <Route element={<DashboardLayoutContainer />}>
@@ -233,5 +233,17 @@ describe('DashboardLayoutContainer', () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByText(DASHBOARD_COPY.titles.adminUsers).length).toBeGreaterThan(0);
+    unmountAdminUsers();
+
+    render(
+      <MemoryRouter initialEntries={[APP_ROUTES.dashboardAdminInquiries]}>
+        <Routes>
+          <Route element={<DashboardLayoutContainer />}>
+            <Route path={APP_ROUTES.dashboardAdminInquiries} element={<div>Admin Inquiries</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText(DASHBOARD_COPY.titles.adminInquiries).length).toBeGreaterThan(0);
   });
 });

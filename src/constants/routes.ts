@@ -10,6 +10,7 @@ export const APP_ROUTES = {
   dashboardFileDetail: '/dashboard/files/:fileId',
   dashboardAdmin: '/dashboard/admin',
   dashboardAdminUsers: '/dashboard/admin/users',
+  dashboardAdminInquiries: '/dashboard/admin/inquiries',
 } as const;
 
 export const buildFileDetailRoute = (fileId: string): string => `/dashboard/files/${fileId}`;

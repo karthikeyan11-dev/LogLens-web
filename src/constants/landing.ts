@@ -1,3 +1,5 @@
+import { SubmitInquiryRequestCategoryEnum } from '@/api/sdk';
+
 export type LandingNavItem = {
   readonly id: 'home' | 'about' | 'contact';
   readonly label: string;
@@ -14,6 +16,24 @@ export type LandingAdvantageItem = {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+};
+
+export type ContactFormValues = {
+  readonly name: string;
+  readonly email: string;
+  readonly category: SubmitInquiryRequestCategoryEnum;
+  readonly subject: string;
+  readonly message: string;
+};
+
+export type ContactFormField = keyof Omit<ContactFormValues, 'category'>;
+
+export type ContactFormErrors = Partial<Record<ContactFormField, string>>;
+
+export type ContactCategoryOption = {
+  readonly value: SubmitInquiryRequestCategoryEnum;
+  readonly label: string;
+  readonly hint: string;
 };
 
 export type LandingCopy = {
@@ -35,8 +55,52 @@ export type LandingCopy = {
   readonly contactTitle: string;
   readonly contactDescription: string;
   readonly contactEmail: string;
+  readonly contactCategoryLabel: string;
+  readonly contactNameLabel: string;
+  readonly contactNamePlaceholder: string;
+  readonly contactEmailLabel: string;
+  readonly contactEmailPlaceholder: string;
+  readonly contactSubjectLabel: string;
+  readonly contactSubjectPlaceholder: string;
+  readonly contactMessageLabel: string;
+  readonly contactMessagePlaceholder: string;
+  readonly contactSubmitLabel: string;
+  readonly contactSubmittingLabel: string;
+  readonly contactSuccessTitle: string;
+  readonly contactSuccessSubtitle: string;
+  readonly contactSendAnotherLabel: string;
   readonly footerCopyright: string;
 };
+
+export const LANDING_CONTACT_LIMITS = {
+  nameMin: 2,
+  nameMax: 100,
+  emailMax: 254,
+  subjectMin: 3,
+  subjectMax: 150,
+  messageMin: 10,
+  messageMax: 2000,
+} as const;
+
+export const LANDING_CONTACT_CATEGORIES: readonly ContactCategoryOption[] = [
+  {
+    value: SubmitInquiryRequestCategoryEnum.Discussion,
+    label: 'Discussion',
+    hint: 'Share product feedback, ask architecture questions, or suggest new workflows.',
+  },
+  {
+    value: SubmitInquiryRequestCategoryEnum.BugReport,
+    label: 'Bug Report',
+    hint: 'Found a bug or parsing issue? Report it directly to our Super Admin.',
+  },
+];
+
+export const LANDING_CONTACT_VALIDATION = {
+  nameLength: 'Name must be between 2 and 100 characters.',
+  emailInvalid: 'Please enter a valid email address.',
+  subjectLength: 'Subject must be between 3 and 150 characters.',
+  messageLength: 'Message must be at least 10 characters.',
+} as const;
 
 export const LANDING_TIMING = {
   typingIntervalMs: 90,
@@ -119,10 +183,26 @@ export const LANDING_COPY: LandingCopy = {
   aboutDescription:
     'LogLens transforms raw, noisy service logs into structured timelines, deduplicated error groups, and searchable diagnostics.',
   advantagesHeading: 'Why engineering teams choose LogLens',
-  contactEyebrow: 'Contact Us',
-  contactTitle: 'Questions or enterprise inquiries?',
+  contactEyebrow: 'Contact & Bug Reports',
+  contactTitle: 'Start a discussion or report a bug',
   contactDescription:
-    'Reach out to our engineering team for deployment support or assessment feedback.',
+    'Every submission is stored directly in our engineering queue and reviewed by the LogLens team—no bounced emails.',
   contactEmail: 'support@loglens.dev',
+  contactCategoryLabel: 'Topic',
+  contactNameLabel: 'Your Name',
+  contactNamePlaceholder: 'Karthi keyan',
+  contactEmailLabel: 'Email Address',
+  contactEmailPlaceholder: 'you@company.com',
+  contactSubjectLabel: 'Subject',
+  contactSubjectPlaceholder: 'e.g. Parser bug on multiline stack trace',
+  contactMessageLabel: 'Message',
+  contactMessagePlaceholder:
+    'Describe your question, feedback, or the exact steps to reproduce the bug...',
+  contactSubmitLabel: 'Send Message',
+  contactSubmittingLabel: 'Sending...',
+  contactSuccessTitle: 'Submission saved to our triage queue',
+  contactSuccessSubtitle:
+    'Thanks for reaching out. Our Super Admin team can inspect and track your message immediately.',
+  contactSendAnotherLabel: 'Send another message',
   footerCopyright: '© 2026 LogLens. All rights reserved.',
 };

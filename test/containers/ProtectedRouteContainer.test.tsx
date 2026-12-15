@@ -33,8 +33,8 @@ describe('ProtectedRouteContainer', () => {
     jest.mocked(useAuthModule.useAuth).mockReturnValue({
       user: {
         id: 'u1',
-        name: 'Kishore',
-        email: 'kishore@loglens.dev',
+        name: 'Karthi',
+        email: 'karthi@loglens.dev',
         role: 'USER',
         isActive: true,
         createdAt: '2026-12-13T10:00:00Z',
