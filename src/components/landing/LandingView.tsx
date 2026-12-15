@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { AppButton } from '@/components/common/AppButton';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import type { LandingCopy } from '@/constants/landing';
 
 export type LandingViewProps = {
@@ -14,6 +15,7 @@ export function LandingView({ copy, onTryIt, onSignIn }: LandingViewProps): Reac
     <main className="bg-canvas text-ink font-body flex min-h-screen w-full flex-col items-center justify-between px-6 py-10 antialiased">
       <div aria-hidden="true" />
       <section className="flex flex-col items-center text-center">
+        <BrandLogo className="mb-4 h-16 w-16 sm:h-20 sm:w-20" />
         <h1 className="text-ink text-5xl font-semibold tracking-tight sm:text-6xl md:text-7xl">
           {copy.title}
         </h1>
