@@ -1,7 +1,7 @@
-import { Asterisk } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { BackButton } from '@/components/common/BackButton';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { AUTH_LAYOUT_COPY, AUTH_TABS_COPY } from '@/constants/auth';
 
 export type AuthSplitLayoutProps = {
@@ -28,7 +28,7 @@ export function AuthSplitLayout({ onTopBack, children }: AuthSplitLayoutProps): 
         />
 
         <div className="relative z-10 flex items-center">
-          <Asterisk className="text-brand h-10 w-10 stroke-[2.2] sm:h-12 sm:w-12 lg:h-14 lg:w-14" />
+          <BrandLogo className="h-24 w-24 sm:h-36 sm:w-36 lg:h-48 lg:w-48" />
         </div>
 
         <div className="relative z-10 my-6 max-w-xl sm:my-8 lg:my-0">

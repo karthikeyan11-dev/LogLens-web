@@ -1,9 +1,10 @@
-import { FileText, LayoutGrid, ScrollText, ShieldCheck, Terminal, Users, X } from 'lucide-react';
+import { FileText, LayoutGrid, ScrollText, ShieldCheck, Users, X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 
 import { type UserProfile, UserProfileRoleEnum } from '@/api/sdk';
 import { AppButton } from '@/components/common/AppButton';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { SidebarProfileCard } from '@/components/dashboard/SidebarProfileCard';
 import { DASHBOARD_COPY } from '@/constants/dashboard';
 import { APP_ROUTES } from '@/constants/routes';
@@ -57,9 +58,7 @@ export function DashboardSidebar({
             onClick={onNavigate}
             className="flex items-center gap-2.5"
           >
-            <span className="bg-brand text-brand-ink flex h-7 w-7 items-center justify-center rounded-lg">
-              <Terminal className="h-4 w-4" />
-            </span>
+            <BrandLogo className="h-8 w-8 shrink-0" />
             <span className="text-ink text-base font-bold tracking-tight">
               {DASHBOARD_COPY.brandName}
             </span>
