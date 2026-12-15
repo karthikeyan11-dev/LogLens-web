@@ -10,7 +10,11 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
-import { AUTH_VALIDATION_ERRORS, FORGOT_PASSWORD_COPY } from '@/constants/auth';
+import {
+  AUTH_VALIDATION_ERRORS,
+  FORGOT_PASSWORD_COPY,
+  OTP_RESEND_COOLDOWN_SECONDS,
+} from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { TOAST_MESSAGES } from '@/constants/toast';
 import {
@@ -18,6 +22,7 @@ import {
   useResetPasswordMutation,
   useVerifyOtpMutation,
 } from '@/hooks/useAuthMutations';
+import { useCooldownTimer } from '@/hooks/useCooldownTimer';
 import { useToast } from '@/hooks/useToast';
 import {
   validateEmail,
@@ -29,6 +34,7 @@ import {
 export function ForgotPasswordContainer(): ReactElement {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
+  const cooldown = useCooldownTimer();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [email, setEmail] = useState('');
@@ -48,6 +54,7 @@ export function ForgotPasswordContainer(): ReactElement {
     onSuccess: (data) => {
       setErrorMessage(null);
       setInfoMessage(data.message);
+      cooldown.startCooldown(OTP_RESEND_COOLDOWN_SECONDS);
       showSuccess(data.message);
       setStep(2);
     },
@@ -204,6 +211,7 @@ export function ForgotPasswordContainer(): ReactElement {
         newPassword={newPassword}
         confirmPassword={confirmPassword}
         showPassword={showPassword}
+        resendCooldownSeconds={cooldown.remainingSeconds}
         errorMessage={errorMessage}
         infoMessage={infoMessage}
         isSubmitting={isSubmitting}

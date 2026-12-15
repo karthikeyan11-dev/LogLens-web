@@ -1,4 +1,4 @@
-import { ArrowRight, AtSign, Lock, User } from 'lucide-react';
+import { ArrowRight, AtSign, Lock, ShieldCheck, User } from 'lucide-react';
 import type { ChangeEvent, ReactElement, SyntheticEvent } from 'react';
 
 import { AuthModeTabs } from '@/components/auth/AuthModeTabs';
@@ -8,20 +8,25 @@ import { BackButton } from '@/components/common/BackButton';
 import { SIGN_UP_COPY } from '@/constants/auth';
 
 export type SignUpFormProps = {
-  readonly step: 1 | 2;
+  readonly step: 1 | 2 | 3;
   readonly name: string;
   readonly email: string;
+  readonly otp: string;
   readonly password: string;
   readonly confirmPassword: string;
   readonly showPassword: boolean;
+  readonly resendCooldownSeconds: number;
   readonly errorMessage: string | null;
   readonly isSubmitting: boolean;
   readonly onNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onEmailChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly onOtpChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onPasswordChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onConfirmPasswordChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onTogglePassword: () => void;
   readonly onNextStep: () => void;
+  readonly onVerifyOtp: () => void;
+  readonly onResendOtp: () => void;
   readonly onPrevStep: () => void;
   readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void;
   readonly onSwitchToSignIn: () => void;
@@ -31,21 +36,33 @@ export function SignUpForm({
   step,
   name,
   email,
+  otp,
   password,
   confirmPassword,
   showPassword,
+  resendCooldownSeconds,
   errorMessage,
   isSubmitting,
   onNameChange,
   onEmailChange,
+  onOtpChange,
   onPasswordChange,
   onConfirmPasswordChange,
   onTogglePassword,
   onNextStep,
+  onVerifyOtp,
+  onResendOtp,
   onPrevStep,
   onSubmit,
   onSwitchToSignIn,
 }: SignUpFormProps): ReactElement {
+  const stepTitle =
+    step === 1
+      ? SIGN_UP_COPY.step1Title
+      : step === 2
+        ? SIGN_UP_COPY.step2Title
+        : SIGN_UP_COPY.step3Title;
+
   return (
     <div>
       <h2 className="text-light-ink text-xl font-bold tracking-tight sm:text-2xl">
@@ -61,7 +78,7 @@ export function SignUpForm({
         onSelectSignUp={() => undefined}
       />
 
-      {step === 2 ? (
+      {step > 1 ? (
         <div className="mb-4">
           <BackButton
             variant="inline"
@@ -72,9 +89,7 @@ export function SignUpForm({
         </div>
       ) : null}
 
-      <p className="text-brand mb-5 text-sm font-bold">
-        {step === 1 ? SIGN_UP_COPY.step1Title : SIGN_UP_COPY.step2Title}
-      </p>
+      <p className="text-brand mb-5 text-sm font-bold">{stepTitle}</p>
 
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         {step === 1 ? (
@@ -106,8 +121,47 @@ export function SignUpForm({
               onChange={onEmailChange}
             />
           </>
-        ) : (
+        ) : null}
+
+        {step === 2 ? (
           <>
+            <p className="text-light-ink-muted text-sm leading-relaxed">
+              {SIGN_UP_COPY.step2HintPrefix}{' '}
+              <span className="text-light-ink font-medium">{email}</span>
+              {SIGN_UP_COPY.step2HintSuffix}
+            </p>
+            <AuthUnderlineInput
+              id="signup-otp"
+              name="otp"
+              label={SIGN_UP_COPY.otpLabel}
+              required
+              type="text"
+              value={otp}
+              placeholder={SIGN_UP_COPY.otpPlaceholder}
+              maxLength={6}
+              disabled={isSubmitting}
+              leadingIcon={<ShieldCheck className="h-5 w-5" />}
+              onChange={onOtpChange}
+            />
+            <p className="text-light-ink-muted text-sm leading-relaxed">
+              {SIGN_UP_COPY.resendPrompt}{' '}
+              <AppButton
+                variant="link"
+                disabled={isSubmitting || resendCooldownSeconds > 0}
+                onClick={onResendOtp}
+                className="text-sm"
+              >
+                {resendCooldownSeconds > 0
+                  ? `${SIGN_UP_COPY.resendCooldownPrefix} ${resendCooldownSeconds}s`
+                  : SIGN_UP_COPY.resendOtpLabel}
+              </AppButton>
+            </p>
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <p className="text-light-ink-muted text-sm leading-relaxed">{SIGN_UP_COPY.step3Hint}</p>
             <AuthUnderlineInput
               id="signup-password"
               name="password"
@@ -141,7 +195,7 @@ export function SignUpForm({
               onChange={onConfirmPasswordChange}
             />
           </>
-        )}
+        ) : null}
 
         {errorMessage ? (
           <p role="alert" className="text-danger text-sm font-medium">
@@ -160,7 +214,24 @@ export function SignUpForm({
           >
             <span>{isSubmitting ? SIGN_UP_COPY.checkingEmailLabel : SIGN_UP_COPY.nextLabel}</span>
           </AppButton>
-        ) : (
+        ) : null}
+
+        {step === 2 ? (
+          <AppButton
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isSubmitting}
+            onClick={onVerifyOtp}
+            rightIcon={!isSubmitting ? <ArrowRight className="h-4 w-4" /> : undefined}
+          >
+            <span>
+              {isSubmitting ? SIGN_UP_COPY.verifyingOtpLabel : SIGN_UP_COPY.verifyOtpLabel}
+            </span>
+          </AppButton>
+        ) : null}
+
+        {step === 3 ? (
           <AppButton
             type="submit"
             variant="primary"
@@ -171,7 +242,7 @@ export function SignUpForm({
           >
             <span>{isSubmitting ? SIGN_UP_COPY.submittingLabel : SIGN_UP_COPY.submitLabel}</span>
           </AppButton>
-        )}
+        ) : null}
       </form>
     </div>
   );

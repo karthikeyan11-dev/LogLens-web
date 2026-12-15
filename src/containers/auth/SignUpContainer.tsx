@@ -10,16 +10,22 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
 import { SignUpForm } from '@/components/auth/SignUpForm';
-import { SIGN_UP_COPY } from '@/constants/auth';
+import { OTP_RESEND_COOLDOWN_SECONDS, SIGN_UP_COPY } from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { TOAST_MESSAGES } from '@/constants/toast';
 import { useAuth } from '@/hooks/useAuth';
-import { useCheckEmailMutation, useRegisterMutation } from '@/hooks/useAuthMutations';
+import {
+  useRegisterMutation,
+  useSendSignupOtpMutation,
+  useVerifySignupOtpMutation,
+} from '@/hooks/useAuthMutations';
+import { useCooldownTimer } from '@/hooks/useCooldownTimer';
 import { useToast } from '@/hooks/useToast';
 import {
   validateEmail,
   validateFullName,
   validateNewPassword,
+  validateOtpCode,
   validatePasswordMatch,
 } from '@/utils/authValidation';
 
@@ -27,10 +33,13 @@ export function SignUpContainer(): ReactElement {
   const navigate = useNavigate();
   const { setSession } = useAuth();
   const { showSuccess, showError } = useToast();
+  const cooldown = useCooldownTimer();
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [verificationToken, setVerificationToken] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,10 +49,25 @@ export function SignUpContainer(): ReactElement {
     document.title = SIGN_UP_COPY.documentTitle;
   }, []);
 
-  const checkEmailMutation = useCheckEmailMutation({
+  const sendOtpMutation = useSendSignupOtpMutation({
     onSuccess: () => {
       setErrorMessage(null);
+      cooldown.startCooldown(OTP_RESEND_COOLDOWN_SECONDS);
+      showSuccess(TOAST_MESSAGES.signupOtpSentSuccess);
       setStep(2);
+    },
+    onError: (message) => {
+      setErrorMessage(message);
+      showError(message);
+    },
+  });
+
+  const verifyOtpMutation = useVerifySignupOtpMutation({
+    onSuccess: (data) => {
+      setErrorMessage(null);
+      setVerificationToken(data.verificationToken);
+      showSuccess(TOAST_MESSAGES.signupEmailVerifiedSuccess);
+      setStep(3);
     },
     onError: (message) => {
       setErrorMessage(message);
@@ -70,6 +94,11 @@ export function SignUpContainer(): ReactElement {
 
   const handleEmailChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setEmail(event.target.value);
+    setErrorMessage(null);
+  }, []);
+
+  const handleOtpChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setOtp(event.target.value);
     setErrorMessage(null);
   }, []);
 
@@ -100,11 +129,30 @@ export function SignUpContainer(): ReactElement {
       return;
     }
 
-    checkEmailMutation.mutate({ email: email.trim() });
-  }, [name, email, checkEmailMutation]);
+    setOtp('');
+    setVerificationToken('');
+    sendOtpMutation.mutate({ name: name.trim(), email: email.trim() });
+  }, [name, email, sendOtpMutation]);
+
+  const handleVerifyOtp = useCallback(() => {
+    const otpError = validateOtpCode(otp);
+    if (otpError) {
+      setErrorMessage(otpError);
+      return;
+    }
+
+    verifyOtpMutation.mutate({ email: email.trim(), otp: otp.trim() });
+  }, [email, otp, verifyOtpMutation]);
+
+  const handleResendOtp = useCallback(() => {
+    setVerificationToken('');
+    sendOtpMutation.mutate({ name: name.trim(), email: email.trim() });
+  }, [email, name, sendOtpMutation]);
 
   const handlePrevStep = useCallback(() => {
     setErrorMessage(null);
+    setOtp('');
+    setVerificationToken('');
     setStep(1);
   }, []);
 
@@ -128,18 +176,22 @@ export function SignUpContainer(): ReactElement {
         name: name.trim(),
         email: email.trim(),
         password,
+        verificationToken,
       });
     },
-    [name, email, password, confirmPassword, registerMutation],
+    [name, email, password, confirmPassword, verificationToken, registerMutation],
   );
 
   const handleSwitchToSignIn = useCallback(() => {
-    void navigate(APP_ROUTES.login, { replace: true });
+    void navigate(APP_ROUTES.login);
   }, [navigate]);
 
   const handleTopBack = useCallback(() => {
-    void navigate(-1);
+    void navigate(APP_ROUTES.home);
   }, [navigate]);
+
+  const isSubmitting =
+    sendOtpMutation.isPending || verifyOtpMutation.isPending || registerMutation.isPending;
 
   return (
     <AuthSplitLayout onTopBack={handleTopBack}>
@@ -147,17 +199,22 @@ export function SignUpContainer(): ReactElement {
         step={step}
         name={name}
         email={email}
+        otp={otp}
         password={password}
         confirmPassword={confirmPassword}
         showPassword={showPassword}
+        resendCooldownSeconds={cooldown.remainingSeconds}
         errorMessage={errorMessage}
-        isSubmitting={checkEmailMutation.isPending || registerMutation.isPending}
+        isSubmitting={isSubmitting}
         onNameChange={handleNameChange}
         onEmailChange={handleEmailChange}
+        onOtpChange={handleOtpChange}
         onPasswordChange={handlePasswordChange}
         onConfirmPasswordChange={handleConfirmPasswordChange}
         onTogglePassword={handleTogglePassword}
         onNextStep={handleNextStep}
+        onVerifyOtp={handleVerifyOtp}
+        onResendOtp={handleResendOtp}
         onPrevStep={handlePrevStep}
         onSubmit={handleSubmit}
         onSwitchToSignIn={handleSwitchToSignIn}
