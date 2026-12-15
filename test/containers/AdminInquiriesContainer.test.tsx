@@ -57,6 +57,19 @@ describe('AdminInquiriesContainer', () => {
     updatedAt: '2026-12-15T10:00:00.000Z',
   };
 
+  const inReviewDiscussion = {
+    id: 'inq-3',
+    name: 'Charlie Ops',
+    email: 'charlie@example.com',
+    category: ContactInquirySummaryCategoryEnum.Discussion,
+    subject: 'Worker concurrency',
+    message: 'How many BullMQ workers run by default?',
+    status: ContactInquirySummaryStatusEnum.InReview,
+    resolvedAt: null,
+    createdAt: '2026-12-15T09:30:00.000Z',
+    updatedAt: '2026-12-15T09:45:00.000Z',
+  };
+
   const resolvedDiscussion = {
     id: 'inq-2',
     name: 'Bob Viewer',
@@ -82,7 +95,7 @@ describe('AdminInquiriesContainer', () => {
   it('lists inquiries, filters by search/status/category/limit, inspects modal, and triages statuses', async () => {
     jest.mocked(adminApi.listInquiries).mockImplementation((params) =>
       Promise.resolve({
-        items: [openBug, resolvedDiscussion],
+        items: [openBug, inReviewDiscussion, resolvedDiscussion],
         page: params?.page ?? 1,
         limit: params?.limit ?? 20,
         total: 40,
@@ -147,15 +160,21 @@ describe('AdminInquiriesContainer', () => {
       expect(adminApi.listInquiries).toHaveBeenLastCalledWith(
         expect.objectContaining({ category: ListAdminInquiriesCategoryEnum.Discussion }),
       );
+      expect(
+        screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }),
+      ).toBeTruthy();
     });
 
-    // Limit dropdown (10, 50, 20)
+    // Limit dropdown (10, 50, 20) in bottom OffsetPaginationBar
     fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: '10 / page' }));
     await waitFor(() => {
       expect(adminApi.listInquiries).toHaveBeenLastCalledWith(
         expect.objectContaining({ limit: ListAdminInquiriesLimitEnum.NUMBER_10 }),
       );
+      expect(
+        screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }),
+      ).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }));
@@ -164,10 +183,19 @@ describe('AdminInquiriesContainer', () => {
       expect(adminApi.listInquiries).toHaveBeenLastCalledWith(
         expect.objectContaining({ limit: ListAdminInquiriesLimitEnum.NUMBER_50 }),
       );
+      expect(
+        screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }),
+      ).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.inquiries.limitAriaLabel }));
     fireEvent.click(screen.getByRole('option', { name: '20 / page' }));
+    await waitFor(() => {
+      expect(adminApi.listInquiries).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit: ListAdminInquiriesLimitEnum.NUMBER_20 }),
+      );
+      expect(screen.getByText('Parser crash')).toBeTruthy();
+    });
 
     // Reset filters
     fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.inquiries.resetFiltersLabel }));
@@ -175,9 +203,10 @@ describe('AdminInquiriesContainer', () => {
       expect(adminApi.listInquiries).toHaveBeenLastCalledWith(
         expect.objectContaining({ search: undefined, status: undefined, category: undefined }),
       );
+      expect(screen.getByText('Parser crash')).toBeTruthy();
     });
 
-    // Inspect modal + update status from modal
+    // Inspect modal + request status update via modal dropdown -> ConfirmDialog
     const inspectButtons = screen.getAllByRole('button', {
       name: ADMIN_COPY.inquiries.actions.inspect,
     });
@@ -186,16 +215,37 @@ describe('AdminInquiriesContainer', () => {
 
     jest.mocked(adminApi.updateInquiryStatus).mockResolvedValueOnce({
       ...openBug,
-      status: ContactInquirySummaryStatusEnum.Resolved,
-      resolvedAt: '2026-12-15T12:00:00.000Z',
+      status: ContactInquirySummaryStatusEnum.InReview,
+      resolvedAt: null,
     });
 
-    const modalResolveButtons = screen.getAllByRole('button', { name: 'Resolved' });
-    fireEvent.click(modalResolveButtons[modalResolveButtons.length - 1]);
+    const statusButtons = screen.getAllByRole('button', {
+      name: new RegExp(ADMIN_COPY.inquiries.actions.statusSelectAriaLabel, 'i'),
+    });
+    fireEvent.click(statusButtons[statusButtons.length - 1]);
+    fireEvent.click(screen.getByRole('option', { name: 'In Review' }));
+
+    // ConfirmDialog should be open; API should not be called yet
+    expect(screen.getByText(ADMIN_COPY.inquiries.confirmDialog.inReviewTitle)).toBeTruthy();
+    expect(adminApi.updateInquiryStatus).not.toHaveBeenCalled();
+
+    // Cancel first
+    fireEvent.click(
+      screen.getByRole('button', { name: ADMIN_COPY.inquiries.confirmDialog.cancelLabel }),
+    );
+    expect(screen.queryByText(ADMIN_COPY.inquiries.confirmDialog.inReviewTitle)).toBeNull();
+    expect(adminApi.updateInquiryStatus).not.toHaveBeenCalled();
+
+    // Select In Review again and confirm
+    fireEvent.click(statusButtons[statusButtons.length - 1]);
+    fireEvent.click(screen.getByRole('option', { name: 'In Review' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: ADMIN_COPY.inquiries.confirmDialog.inReviewConfirm }),
+    );
 
     await waitFor(() => {
       expect(adminApi.updateInquiryStatus).toHaveBeenCalledWith(openBug.id, {
-        status: ContactInquirySummaryStatusEnum.Resolved,
+        status: ContactInquirySummaryStatusEnum.InReview,
       });
     });
 
@@ -205,30 +255,35 @@ describe('AdminInquiriesContainer', () => {
     fireEvent.click(closeButtons[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // Table inline status actions: In Review, Resolve, Reopen
-    jest.mocked(adminApi.updateInquiryStatus).mockResolvedValue({
+    // Table row dropdown: OPEN -> Resolved via ConfirmDialog, plus Finalized indicator on RESOLVED row
+    jest.mocked(adminApi.updateInquiryStatus).mockResolvedValueOnce({
       ...openBug,
-      status: ContactInquirySummaryStatusEnum.InReview,
+      status: ContactInquirySummaryStatusEnum.Resolved,
+      resolvedAt: '2026-12-15T12:00:00.000Z',
     });
 
-    const inReviewButtons = screen.getAllByRole('button', {
-      name: ADMIN_COPY.inquiries.actions.markInReview,
-    });
-    fireEvent.click(inReviewButtons[inReviewButtons.length - 1]);
-    await waitFor(() => {
-      expect(adminApi.updateInquiryStatus).toHaveBeenCalledTimes(2);
-    });
+    expect(screen.getByText(ADMIN_COPY.inquiries.actions.finalizedLabel)).toBeTruthy();
+    expect(screen.getByText(/Showing 3 of 40 inquiries/)).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole('button', { name: ADMIN_COPY.inquiries.actions.markResolved }),
+      screen.getByRole('button', {
+        name: `${ADMIN_COPY.inquiries.actions.statusSelectAriaLabel}: ${openBug.subject}`,
+      }),
     );
-    await waitFor(() => {
-      expect(adminApi.updateInquiryStatus).toHaveBeenCalledTimes(3);
-    });
+    const resolvedOption = screen.getByRole('option', { name: 'Resolved' });
+    fireEvent.mouseDown(resolvedOption);
+    fireEvent.mouseUp(resolvedOption);
+    fireEvent.click(resolvedOption);
 
-    fireEvent.click(screen.getByRole('button', { name: ADMIN_COPY.inquiries.actions.reopen }));
+    expect(screen.getByText(ADMIN_COPY.inquiries.confirmDialog.resolvedTitle)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: ADMIN_COPY.inquiries.confirmDialog.resolvedConfirm }),
+    );
+
     await waitFor(() => {
-      expect(adminApi.updateInquiryStatus).toHaveBeenCalledTimes(4);
+      expect(adminApi.updateInquiryStatus).toHaveBeenCalledWith(openBug.id, {
+        status: ContactInquirySummaryStatusEnum.Resolved,
+      });
     });
 
     // Pagination buttons (Next -> Previous)
