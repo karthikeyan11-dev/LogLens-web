@@ -6,8 +6,11 @@ import { LANDING_COPY } from '@/constants/landing';
 describe('App', () => {
   it('renders the matte-dark Landing page on the root route', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: LANDING_COPY.title }).textContent).toBe(
-      LANDING_COPY.title,
-    );
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: `${LANDING_COPY.heroPrefix} ${LANDING_COPY.heroBrand}`,
+      }),
+    ).toBeTruthy();
   });
 });
