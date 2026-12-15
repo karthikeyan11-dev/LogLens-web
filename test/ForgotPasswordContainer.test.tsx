@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { authApi } from '@/api/client';
-import { AUTH_VALIDATION_ERRORS, FORGOT_PASSWORD_COPY } from '@/constants/auth';
+import {
+  AUTH_VALIDATION_ERRORS,
+  FORGOT_PASSWORD_COPY,
+  OTP_RESEND_COOLDOWN_SECONDS,
+} from '@/constants/auth';
 import { APP_ROUTES } from '@/constants/routes';
 import { ForgotPasswordContainer } from '@/containers/auth/ForgotPasswordContainer';
 import { ToastProvider } from '@/context/ToastContext';
@@ -29,7 +33,13 @@ const renderWithProviders = (ui: ReactElement): void => {
 
 describe('ForgotPasswordContainer', () => {
   beforeEach(() => {
+    jest.useFakeTimers();
     mockNavigate.mockReset();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it('completes the 4-step forgot password, OTP, reset, and done flow', async () => {
@@ -71,6 +81,12 @@ describe('ForgotPasswordContainer', () => {
     await waitFor(() => {
       expect(screen.getByPlaceholderText(FORGOT_PASSWORD_COPY.otpPlaceholder)).toBeDefined();
     });
+
+    for (let s = 0; s < OTP_RESEND_COOLDOWN_SECONDS; s += 1) {
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
 
     forgotSpy.mockResolvedValueOnce({ message: 'OTP resent' });
     fireEvent.click(screen.getByRole('button', { name: FORGOT_PASSWORD_COPY.resendOtpLabel }));

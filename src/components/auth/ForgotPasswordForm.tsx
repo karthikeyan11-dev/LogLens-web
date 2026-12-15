@@ -13,6 +13,7 @@ export type ForgotPasswordFormProps = {
   readonly newPassword: string;
   readonly confirmPassword: string;
   readonly showPassword: boolean;
+  readonly resendCooldownSeconds: number;
   readonly errorMessage: string | null;
   readonly infoMessage: string | null;
   readonly isSubmitting: boolean;
@@ -34,6 +35,7 @@ export function ForgotPasswordForm({
   newPassword,
   confirmPassword,
   showPassword,
+  resendCooldownSeconds,
   errorMessage,
   infoMessage,
   isSubmitting,
@@ -138,11 +140,13 @@ export function ForgotPasswordForm({
                 {FORGOT_PASSWORD_COPY.resendPrompt}{' '}
                 <AppButton
                   variant="link"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || resendCooldownSeconds > 0}
                   onClick={onResendOtp}
                   className="text-sm"
                 >
-                  {FORGOT_PASSWORD_COPY.resendOtpLabel}
+                  {resendCooldownSeconds > 0
+                    ? `${FORGOT_PASSWORD_COPY.resendCooldownPrefix} ${resendCooldownSeconds}s`
+                    : FORGOT_PASSWORD_COPY.resendOtpLabel}
                 </AppButton>
               </p>
             </>

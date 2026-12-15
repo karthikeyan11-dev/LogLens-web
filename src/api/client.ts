@@ -44,12 +44,14 @@ import {
   type RefreshTokenRequest,
   type RegisterRequest,
   type ResetPasswordRequest,
+  type SendSignupOtpRequest,
   type SubmitInquiryRequest,
   type UpdateInquiryStatusRequest,
   type UpdateUserStatusRequest,
   type UserProfile,
   type VerifyOtpRequest,
   type VerifyOtpResponse,
+  type VerifySignupOtpResponse,
 } from '@/api/sdk';
 import { AUTH_VALIDATION_ERRORS } from '@/constants/auth';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
@@ -128,6 +130,8 @@ export const AUTH_SESSION_EXPIRED_EVENT = 'auth:session-expired';
 const PUBLIC_AUTH_PATHS = [
   '/auth/login',
   '/auth/register',
+  '/auth/register/send-otp',
+  '/auth/register/verify-otp',
   '/auth/check-email',
   '/auth/forgot-password',
   '/auth/verify-otp',
@@ -282,6 +286,14 @@ export const authApi = {
   },
   register: async (payload: RegisterRequest): Promise<AuthResponse> => {
     const { data } = await sdkAuthApi.registerUser(payload);
+    return data;
+  },
+  sendSignupOtp: async (payload: SendSignupOtpRequest): Promise<MessageResponse> => {
+    const { data } = await sdkAuthApi.sendSignupOtp(payload);
+    return data;
+  },
+  verifySignupOtp: async (payload: VerifyOtpRequest): Promise<VerifySignupOtpResponse> => {
+    const { data } = await sdkAuthApi.verifySignupOtp(payload);
     return data;
   },
   checkEmail: async (payload: CheckEmailRequest): Promise<MessageResponse> => {

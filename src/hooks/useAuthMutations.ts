@@ -10,8 +10,10 @@ import type {
   MessageResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  SendSignupOtpRequest,
   VerifyOtpRequest,
   VerifyOtpResponse,
+  VerifySignupOtpResponse,
 } from '@/api/sdk';
 
 type MutationCallbacks<TData> = {
@@ -76,6 +78,32 @@ export const useCheckEmailMutation = (
 ): UseMutationResult<MessageResponse, unknown, CheckEmailRequest> =>
   useMutation({
     mutationFn: authApi.checkEmail,
+    onSuccess: (data) => {
+      callbacks?.onSuccess?.(data);
+    },
+    onError: (error) => {
+      callbacks?.onError?.(extractApiErrorMessage(error));
+    },
+  });
+
+export const useSendSignupOtpMutation = (
+  callbacks?: MutationCallbacks<MessageResponse>,
+): UseMutationResult<MessageResponse, unknown, SendSignupOtpRequest> =>
+  useMutation({
+    mutationFn: authApi.sendSignupOtp,
+    onSuccess: (data) => {
+      callbacks?.onSuccess?.(data);
+    },
+    onError: (error) => {
+      callbacks?.onError?.(extractApiErrorMessage(error));
+    },
+  });
+
+export const useVerifySignupOtpMutation = (
+  callbacks?: MutationCallbacks<VerifySignupOtpResponse>,
+): UseMutationResult<VerifySignupOtpResponse, unknown, VerifyOtpRequest> =>
+  useMutation({
+    mutationFn: authApi.verifySignupOtp,
     onSuccess: (data) => {
       callbacks?.onSuccess?.(data);
     },

@@ -180,8 +180,7 @@ export const ADMIN_COPY = {
   inquiries: {
     searchPlaceholder: 'Search sender, subject, or message...',
     searchAriaLabel: 'Search inquiries and bug reports',
-    searchTooltip:
-      'Matches sender name, email, subject, or message content (case-insensitive, 500ms debounce).',
+    searchTooltip: 'Matches sender name, email, subject, or message content.',
     searchTooltipAriaLabel: 'Search inquiries instructions',
     statusToggleAriaLabel: 'Filter inquiries by triage status',
     categoryAriaLabel: 'Filter inquiries by topic',

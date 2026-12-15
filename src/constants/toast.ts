@@ -12,6 +12,8 @@ export const TOAST_COPY = {
 export const TOAST_MESSAGES = {
   signInSuccess: 'Signed in successfully.',
   signUpSuccess: 'Account created successfully.',
+  signupOtpSentSuccess: 'Verification code sent to your email.',
+  signupEmailVerifiedSuccess: 'Email verified. Now set your password.',
   otpVerifiedSuccess: 'Verification code verified.',
   passwordResetSuccess: 'Password reset successfully. Please sign in.',
   signedOutSuccess: 'Signed out successfully.',
