@@ -6,13 +6,14 @@
   "packageManager": "pnpm@10.0.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "tsc -b --noEmit && eslint .",
+    "build": "pnpm prepare:sdk && tsc -b && vite build",
+    "lint": "pnpm prepare:sdk && tsc -b --noEmit && eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "jest --maxWorkers=2",
-    "test:coverage": "jest --coverage --maxWorkers=2",
+    "test": "pnpm prepare:sdk && jest --maxWorkers=2",
+    "test:coverage": "pnpm prepare:sdk && jest --coverage --maxWorkers=2",
+    "prepare:sdk": "node -e \"const fs = require('fs'); const { execSync } = require('child_process'); if (!fs.existsSync('src/api/sdk/index.ts')) execSync('pnpm generate:sdk', { stdio: 'inherit' });\"",
     "generate:sdk": "openapi-generator-cli generate -i openapi.yaml -g typescript-axios -o src/api/sdk",
     "prepare": "husky",
     "preview": "vite preview"
