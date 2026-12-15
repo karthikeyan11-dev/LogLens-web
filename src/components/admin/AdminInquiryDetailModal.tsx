@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import {
@@ -8,27 +8,32 @@ import {
 } from '@/api/sdk';
 import { AdminBadge } from '@/components/admin/AdminBadge';
 import { AppButton } from '@/components/common/AppButton';
-import { ADMIN_COPY, ADMIN_INQUIRIES_TRIAGE_OPTIONS } from '@/constants/admin';
+import { ADMIN_COPY, ADMIN_INQUIRIES_TRANSITION_OPTIONS } from '@/constants/admin';
+import { AppSelectContainer } from '@/containers/common/AppSelectContainer';
 import { formatDateTime } from '@/utils/formatters';
 
 export type AdminInquiryDetailModalProps = {
   readonly inquiry: ContactInquirySummary | null;
   readonly isUpdating: boolean;
   readonly onClose: () => void;
-  readonly onUpdateStatus: (inquiryId: string, status: ContactInquirySummaryStatusEnum) => void;
+  readonly onRequestStatusUpdate: (
+    inquiry: ContactInquirySummary,
+    status: ContactInquirySummaryStatusEnum,
+  ) => void;
 };
 
 export function AdminInquiryDetailModal({
   inquiry,
   isUpdating,
   onClose,
-  onUpdateStatus,
+  onRequestStatusUpdate,
 }: AdminInquiryDetailModalProps): ReactElement | null {
   if (!inquiry) {
     return null;
   }
 
   const isBug = inquiry.category === ContactInquirySummaryCategoryEnum.BugReport;
+  const transitionOptions = ADMIN_INQUIRIES_TRANSITION_OPTIONS[inquiry.status];
 
   return (
     <div
@@ -97,24 +102,26 @@ export function AdminInquiryDetailModal({
             <p className="text-ink-subtle mb-1.5 text-xs font-semibold tracking-wider uppercase">
               {ADMIN_COPY.inquiries.detailModal.triageLabel}
             </p>
-            <div className="flex flex-wrap gap-2">
-              {ADMIN_INQUIRIES_TRIAGE_OPTIONS.map((opt) => {
-                const isCurrent = inquiry.status === opt.value;
-                return (
-                  <AppButton
-                    key={opt.value}
-                    variant={isCurrent ? 'primary' : 'surface'}
-                    size="sm"
-                    disabled={isUpdating || isCurrent}
-                    onClick={() => {
-                      onUpdateStatus(inquiry.id, opt.value);
-                    }}
-                  >
-                    {opt.label}
-                  </AppButton>
-                );
-              })}
-            </div>
+            {transitionOptions.length > 0 && !isUpdating ? (
+              <div className="w-44">
+                <AppSelectContainer
+                  ariaLabel={ADMIN_COPY.inquiries.actions.statusSelectAriaLabel}
+                  value={inquiry.status}
+                  selectedLabelOverride={ADMIN_COPY.inquiries.actions.statusSelectLabel}
+                  options={transitionOptions}
+                  menuPlacement="top"
+                  menuAlign="left"
+                  onChange={(nextStatus) => {
+                    onRequestStatusUpdate(inquiry, nextStatus);
+                  }}
+                />
+              </div>
+            ) : (
+              <span className="border-hairline bg-canvas text-ink-subtle inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium">
+                <Lock className="h-3 w-3" />
+                {ADMIN_COPY.inquiries.actions.finalizedLabel}
+              </span>
+            )}
           </div>
 
           <AppButton variant="surface" size="sm" onClick={onClose}>

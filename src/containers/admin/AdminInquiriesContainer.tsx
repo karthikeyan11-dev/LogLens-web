@@ -9,7 +9,10 @@ import {
   ListAdminInquiriesLimitEnum,
   ListAdminInquiriesStatusEnum,
 } from '@/api/sdk';
-import { AdminInquiriesView } from '@/components/admin/AdminInquiriesView';
+import {
+  AdminInquiriesView,
+  type PendingInquiryStatusAction,
+} from '@/components/admin/AdminInquiriesView';
 import { ADMIN_INQUIRIES_DEFAULT_LIMIT, type AdminInquiryStatusFilter } from '@/constants/admin';
 import { SEARCH_DEBOUNCE_MS } from '@/constants/logs';
 import { useUpdateAdminInquiryStatusMutation } from '@/hooks/useAdminMutations';
@@ -60,6 +63,9 @@ export function AdminInquiriesContainer(): ReactElement {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedInquiry, setSelectedInquiry] = useState<ContactInquirySummary | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [pendingStatusAction, setPendingStatusAction] = useState<PendingInquiryStatusAction | null>(
+    null,
+  );
 
   const commitSearch = useDebouncedCallback((value: string) => {
     setDebouncedSearch(value);
@@ -122,23 +128,35 @@ export function AdminInquiriesContainer(): ReactElement {
     setSelectedInquiry(null);
   }, []);
 
-  const handleUpdateStatus = useCallback(
-    (inquiryId: string, status: ContactInquirySummaryStatusEnum) => {
-      setUpdatingId(inquiryId);
+  const handleRequestStatusUpdate = useCallback(
+    (inquiry: ContactInquirySummary, nextStatus: ContactInquirySummaryStatusEnum) => {
+      setPendingStatusAction({ inquiry, nextStatus });
+    },
+    [],
+  );
+
+  const handleConfirmStatusUpdate = useCallback(
+    (action: PendingInquiryStatusAction) => {
+      setUpdatingId(action.inquiry.id);
       updateStatusMutation.mutate(
-        { inquiryId, status },
+        { inquiryId: action.inquiry.id, status: action.nextStatus },
         {
           onSuccess: (updated) => {
             setSelectedInquiry((previous) => (previous?.id === updated.id ? updated : previous));
           },
           onSettled: () => {
             setUpdatingId(null);
+            setPendingStatusAction(null);
           },
         },
       );
     },
     [updateStatusMutation],
   );
+
+  const handleCancelStatusUpdate = useCallback(() => {
+    setPendingStatusAction(null);
+  }, []);
 
   const handlePreviousPage = useCallback(() => {
     setPage((current) => Math.max(1, current - 1));
@@ -173,6 +191,8 @@ export function AdminInquiriesContainer(): ReactElement {
       errorMessage={errorMessage}
       isUpdatingId={updatingId}
       selectedInquiry={selectedInquiry}
+      pendingStatusAction={pendingStatusAction}
+      isConfirmSubmitting={updateStatusMutation.isPending}
       onSearchChange={handleSearchChange}
       onStatusFilterChange={handleStatusFilterChange}
       onCategoryFilterChange={handleCategoryFilterChange}
@@ -184,7 +204,9 @@ export function AdminInquiriesContainer(): ReactElement {
       onRetry={handleRetry}
       onInspect={handleInspect}
       onCloseDetail={handleCloseDetail}
-      onUpdateStatus={handleUpdateStatus}
+      onRequestStatusUpdate={handleRequestStatusUpdate}
+      onConfirmStatusUpdate={handleConfirmStatusUpdate}
+      onCancelStatusUpdate={handleCancelStatusUpdate}
     />
   );
 }

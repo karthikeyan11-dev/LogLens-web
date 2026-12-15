@@ -12,6 +12,7 @@ export type OffsetPaginationBarProps = {
   readonly total: number;
   readonly hasMore: boolean;
   readonly isFetching: boolean;
+  readonly entityLabel?: string | undefined;
   readonly limitSlot?: ReactNode;
   readonly onSelectPage: (page: number) => void;
   readonly onPreviousPage: () => void;
@@ -25,6 +26,7 @@ export function OffsetPaginationBar({
   total,
   hasMore,
   isFetching,
+  entityLabel = ADMIN_COPY.users.pagination.usersSuffix,
   limitSlot,
   onSelectPage,
   onPreviousPage,
@@ -45,7 +47,7 @@ export function OffsetPaginationBar({
         <p className="text-ink-subtle text-xs tabular-nums">
           {ADMIN_COPY.users.pagination.pagePrefix} {page} {ADMIN_COPY.users.pagination.ofPrefix}{' '}
           {totalPages} · {ADMIN_COPY.users.pagination.showingPrefix} {itemCount}{' '}
-          {ADMIN_COPY.users.pagination.ofPrefix} {total} {ADMIN_COPY.users.pagination.usersSuffix}
+          {ADMIN_COPY.users.pagination.ofPrefix} {total} {entityLabel}
         </p>
         {limitSlot}
       </div>
