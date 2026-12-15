@@ -1,4 +1,7 @@
 import {
+  ContactInquirySummaryCategoryEnum,
+  ContactInquirySummaryStatusEnum,
+  ListAdminInquiriesLimitEnum,
   ListAdminUsersLimitEnum,
   ListAdminUsersRoleEnum,
   ListAdminUsersSortByEnum,
@@ -7,6 +10,36 @@ import {
 import type { SelectOption } from '@/components/common/AppSelectView';
 
 export type AdminUserStatusFilter = 'all' | 'active' | 'inactive';
+export type AdminInquiryStatusFilter = 'all' | ContactInquirySummaryStatusEnum;
+
+export const ADMIN_INQUIRIES_DEFAULT_LIMIT: ListAdminInquiriesLimitEnum =
+  ListAdminInquiriesLimitEnum.NUMBER_20;
+
+export const ADMIN_INQUIRIES_LIMIT_OPTIONS: readonly SelectOption[] = [
+  { value: String(ListAdminInquiriesLimitEnum.NUMBER_10), label: '10 / page' },
+  { value: String(ListAdminInquiriesLimitEnum.NUMBER_20), label: '20 / page' },
+  { value: String(ListAdminInquiriesLimitEnum.NUMBER_50), label: '50 / page' },
+] as const;
+
+export const ADMIN_INQUIRIES_TRIAGE_OPTIONS: readonly {
+  readonly value: ContactInquirySummaryStatusEnum;
+  readonly label: string;
+}[] = [
+  { value: ContactInquirySummaryStatusEnum.Open, label: 'Open' },
+  { value: ContactInquirySummaryStatusEnum.InReview, label: 'In Review' },
+  { value: ContactInquirySummaryStatusEnum.Resolved, label: 'Resolved' },
+] as const;
+
+export const ADMIN_INQUIRIES_STATUS_OPTIONS: readonly {
+  readonly value: AdminInquiryStatusFilter;
+  readonly label: string;
+}[] = [{ value: 'all', label: 'All' }, ...ADMIN_INQUIRIES_TRIAGE_OPTIONS] as const;
+
+export const ADMIN_INQUIRIES_CATEGORY_OPTIONS: readonly SelectOption[] = [
+  { value: 'all', label: 'All topics' },
+  { value: ContactInquirySummaryCategoryEnum.Discussion, label: 'Discussion' },
+  { value: ContactInquirySummaryCategoryEnum.BugReport, label: 'Bug Report' },
+] as const;
 
 export const ADMIN_USERS_DEFAULT_LIMIT: ListAdminUsersLimitEnum = ListAdminUsersLimitEnum.NUMBER_20;
 
@@ -142,6 +175,62 @@ export const ADMIN_COPY = {
       deactivateMessagePrefix: 'Revoke active sessions and block sign-in for',
       deactivateConfirm: 'Deactivate',
       cancelLabel: 'Cancel',
+    },
+  },
+  inquiries: {
+    searchPlaceholder: 'Search sender, subject, or message...',
+    searchAriaLabel: 'Search inquiries and bug reports',
+    searchTooltip:
+      'Matches sender name, email, subject, or message content (case-insensitive, 500ms debounce).',
+    searchTooltipAriaLabel: 'Search inquiries instructions',
+    statusToggleAriaLabel: 'Filter inquiries by triage status',
+    categoryAriaLabel: 'Filter inquiries by topic',
+    limitAriaLabel: 'Inquiries per page',
+    resetFiltersLabel: 'Reset filters',
+    columns: {
+      sender: 'SENDER',
+      topic: 'TOPIC',
+      subject: 'SUBJECT & MESSAGE',
+      status: 'STATUS',
+      submitted: 'SUBMITTED',
+      action: 'ACTION',
+    },
+    categories: {
+      discussion: 'DISCUSSION',
+      bugReport: 'BUG REPORT',
+    },
+    statuses: {
+      open: 'Open',
+      inReview: 'In Review',
+      resolved: 'Resolved',
+    },
+    actions: {
+      inspect: 'Inspect',
+      markInReview: 'In Review',
+      markResolved: 'Resolve',
+      reopen: 'Reopen',
+      close: 'Close',
+    },
+    emptyTitle: 'No inquiries or bug reports found',
+    emptyDescription: 'Submissions from the landing page contact form will appear here for triage.',
+    detailModal: {
+      title: 'Inquiry Details',
+      fromLabel: 'From',
+      submittedLabel: 'Submitted',
+      resolvedLabel: 'Resolved',
+      messageLabel: 'Message',
+      triageLabel: 'Update Triage Status',
+    },
+    pagination: {
+      navAriaLabel: 'Inquiries pagination',
+      previousLabel: 'Previous',
+      nextLabel: 'Next',
+      pagePrefix: 'Page',
+      ofPrefix: 'of',
+      showingPrefix: 'Showing',
+      inquiriesSuffix: 'inquiries',
+      ellipsis: '...',
+      pageAriaPrefix: 'Go to page',
     },
   },
 } as const;

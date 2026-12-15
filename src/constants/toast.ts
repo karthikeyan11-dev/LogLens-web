@@ -17,4 +17,6 @@ export const TOAST_MESSAGES = {
   signedOutSuccess: 'Signed out successfully.',
   userActivatedSuccess: 'User account activated.',
   userDeactivatedSuccess: 'User account deactivated.',
+  inquirySubmittedSuccess: 'Message received! Our engineering team will review it shortly.',
+  inquiryStatusUpdatedSuccess: 'Inquiry status updated.',
 } as const;

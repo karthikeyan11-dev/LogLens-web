@@ -78,6 +78,14 @@ export function DashboardLayoutContainer(): ReactElement {
       };
     }
 
+    if (location.pathname === APP_ROUTES.dashboardAdminInquiries) {
+      return {
+        breadcrumb: DASHBOARD_COPY.breadcrumbs.adminInquiries,
+        title: DASHBOARD_COPY.titles.adminInquiries,
+        subtitle: DASHBOARD_COPY.titles.adminInquiriesSubtitle,
+      };
+    }
+
     return {
       breadcrumb: DASHBOARD_COPY.breadcrumbs.fileDetail,
       title: DASHBOARD_COPY.titles.fileDetail,

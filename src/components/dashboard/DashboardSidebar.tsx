@@ -1,4 +1,12 @@
-import { FileText, LayoutGrid, ScrollText, ShieldCheck, Users, X } from 'lucide-react';
+import {
+  FileText,
+  LayoutGrid,
+  MessageSquareWarning,
+  ScrollText,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -33,6 +41,7 @@ export function DashboardSidebar({
   const isEntriesActive = currentPath === APP_ROUTES.dashboardEntries;
   const isAdminOverviewActive = currentPath === APP_ROUTES.dashboardAdmin;
   const isAdminUsersActive = currentPath === APP_ROUTES.dashboardAdminUsers;
+  const isAdminInquiriesActive = currentPath === APP_ROUTES.dashboardAdminInquiries;
   const isSuperAdmin = user?.role === UserProfileRoleEnum.SuperAdmin;
 
   const navLinkClass = (active: boolean): string =>
@@ -107,6 +116,16 @@ export function DashboardSidebar({
                 <span className="flex items-center gap-2.5">
                   <Users className="h-4 w-4" />
                   <span>{DASHBOARD_COPY.navItems.adminUsers}</span>
+                </span>
+              </Link>
+              <Link
+                to={APP_ROUTES.dashboardAdminInquiries}
+                onClick={onNavigate}
+                className={navLinkClass(isAdminInquiriesActive)}
+              >
+                <span className="flex items-center gap-2.5">
+                  <MessageSquareWarning className="h-4 w-4" />
+                  <span>{DASHBOARD_COPY.navItems.adminInquiries}</span>
                 </span>
               </Link>
             </div>

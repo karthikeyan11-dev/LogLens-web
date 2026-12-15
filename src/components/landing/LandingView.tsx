@@ -1,10 +1,16 @@
-import { CheckCircle2, Cpu, FileSpreadsheet, Layers } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { Bug, CheckCircle2, Cpu, FileSpreadsheet, Layers, MessageSquare } from 'lucide-react';
+import type { ReactElement, SyntheticEvent } from 'react';
 
+import { SubmitInquiryRequestCategoryEnum } from '@/api/sdk';
 import { AppButton } from '@/components/common/AppButton';
+import { LandingContactForm } from '@/components/landing/LandingContactForm';
 import { LandingNavbar } from '@/components/landing/LandingNavbar';
 import { LandingWaveBackdrop } from '@/components/landing/LandingWaveBackdrop';
 import type {
+  ContactCategoryOption,
+  ContactFormErrors,
+  ContactFormField,
+  ContactFormValues,
   LandingAdvantageItem,
   LandingCopy,
   LandingFeatureItem,
@@ -22,6 +28,11 @@ export type LandingViewProps = {
   readonly navItems: readonly LandingNavItem[];
   readonly features: readonly LandingFeatureItem[];
   readonly advantages: readonly LandingAdvantageItem[];
+  readonly contactCategories: readonly ContactCategoryOption[];
+  readonly contactValues: ContactFormValues;
+  readonly contactErrors: ContactFormErrors;
+  readonly isContactSubmitting: boolean;
+  readonly isContactSubmitted: boolean;
   readonly typedPrefix: string;
   readonly typedBrand: string;
   readonly isTypingComplete: boolean;
@@ -32,6 +43,10 @@ export type LandingViewProps = {
   readonly onLearnMore: () => void;
   readonly onSignIn: () => void;
   readonly onGetStarted: () => void;
+  readonly onContactCategoryChange: (category: SubmitInquiryRequestCategoryEnum) => void;
+  readonly onContactFieldChange: (field: ContactFormField, value: string) => void;
+  readonly onContactSubmit: (event: SyntheticEvent<HTMLFormElement>) => void;
+  readonly onResetContactSubmitted: () => void;
 };
 
 export function LandingView({
@@ -39,6 +54,11 @@ export function LandingView({
   navItems,
   features,
   advantages,
+  contactCategories,
+  contactValues,
+  contactErrors,
+  isContactSubmitting,
+  isContactSubmitted,
   typedPrefix,
   typedBrand,
   isTypingComplete,
@@ -49,6 +69,10 @@ export function LandingView({
   onLearnMore,
   onSignIn,
   onGetStarted,
+  onContactCategoryChange,
+  onContactFieldChange,
+  onContactSubmit,
+  onResetContactSubmitted,
 }: LandingViewProps): ReactElement {
   return (
     <div className="bg-canvas text-ink font-body min-h-screen w-full antialiased">
@@ -192,23 +216,67 @@ export function LandingView({
         </div>
       </section>
 
-      {/* Contact / Footer Section */}
-      <footer id="contact" className="border-hairline border-t px-5 py-12 sm:px-8 lg:px-12">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-brand-muted text-xs font-semibold tracking-[0.2em] uppercase">
-              {copy.contactEyebrow}
-            </p>
-            <h2 className="text-ink mt-2 text-lg font-semibold sm:text-xl">{copy.contactTitle}</h2>
-            <p className="text-ink-muted mt-1 text-sm">{copy.contactDescription}</p>
-            <a
-              href={`mailto:${copy.contactEmail}`}
-              className="text-brand-hover mt-2 inline-block text-sm font-medium hover:underline"
-            >
-              {copy.contactEmail}
-            </a>
+      {/* Contact & Bug Reports Section */}
+      <footer
+        id="contact"
+        className="border-hairline border-t px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
+              <p className="text-brand-muted text-xs font-semibold tracking-[0.2em] uppercase">
+                {copy.contactEyebrow}
+              </p>
+              <h2 className="text-ink mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                {copy.contactTitle}
+              </h2>
+              <p className="text-ink-muted mt-3 text-sm leading-relaxed sm:text-base">
+                {copy.contactDescription}
+              </p>
+
+              <div className="mt-6 space-y-3">
+                {contactCategories.map((item) => {
+                  const Icon =
+                    item.value === SubmitInquiryRequestCategoryEnum.BugReport ? Bug : MessageSquare;
+
+                  return (
+                    <div
+                      key={item.value}
+                      className="border-hairline bg-surface/70 flex items-start gap-3 rounded-xl border p-4"
+                    >
+                      <Icon className="text-brand-hover mt-0.5 h-4 w-4 shrink-0" />
+                      <div>
+                        <p className="text-ink text-sm font-semibold">{item.label}</p>
+                        <p className="text-ink-muted mt-0.5 text-xs leading-relaxed sm:text-sm">
+                          {item.hint}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <LandingContactForm
+                copy={copy}
+                categories={contactCategories}
+                values={contactValues}
+                errors={contactErrors}
+                isSubmitting={isContactSubmitting}
+                isSubmitted={isContactSubmitted}
+                onCategoryChange={onContactCategoryChange}
+                onFieldChange={onContactFieldChange}
+                onSubmit={onContactSubmit}
+                onResetSubmitted={onResetContactSubmitted}
+              />
+            </div>
           </div>
-          <p className="text-ink-subtle text-xs">{copy.footerCopyright}</p>
+
+          <div className="border-hairline mt-12 flex flex-col items-start justify-between gap-3 border-t pt-6 sm:flex-row sm:items-center">
+            <p className="text-ink-subtle text-xs">{copy.footerCopyright}</p>
+            <p className="text-ink-subtle text-xs">{copy.brandName}</p>
+          </div>
         </div>
       </footer>
     </div>
